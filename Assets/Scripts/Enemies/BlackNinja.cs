@@ -69,6 +69,7 @@ public sealed class BlackNinja : CombatEnemy
     internal override int Health {get;private protected set;}
     internal override int HealthLimit=>Mathf.Max(1,maxHealth);
     internal float Opacity=>opacity;
+    internal bool IsInvulnerable=>hidden || opacity<.999f;
     internal int CurrentDamage=>strike==0?longDamage:shortDamage;
     internal float CurrentWidth=>strike==0?longWidth:shortWidth;
     internal float Windup=>Mathf.Max(.05f,strike==0?longWindup:shortWindup);
@@ -199,7 +200,7 @@ public sealed class BlackNinja : CombatEnemy
     internal override void ApplyMeleeStrike(int value){if(value>=0 && value<PlayerMeleeCombo.StrikeCount)ApplyAreaStrike(10+value);}
     internal override void ApplyAreaStrike(int damage)
     {
-        if(Health<=0 || damage<=0 || IsReplica)return;
+        if(Health<=0 || damage<=0 || IsReplica || IsInvulnerable)return;
         Health-=RollPlayerDamage(damage,Health,out byte hit);hitHistory=(hitHistory<<8)|hit;hitSequence++;
         if(Health<=0){Reveal();Change(Phase.Dead,Time.time);}
     }

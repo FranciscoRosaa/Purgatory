@@ -41,9 +41,11 @@ public sealed class WorldMenuPresentation : MonoBehaviour
     public void ResetCharacterRotation() => characterYaw = 0f;
     private Quaternion canvasRotation, cameraRotation;
     private bool reducedMotion;
+    private bool fullscreen;
     private float entrance = -1f;
     private const string MotionKey = "Purgatory.Menu.ReducedMotion";
     private const string VolumeKey = "Purgatory.Audio.Volume";
+    private const string FullscreenKey = "Purgatory.Display.Fullscreen";
 
     private void Start()
     {
@@ -67,7 +69,10 @@ public sealed class WorldMenuPresentation : MonoBehaviour
         intro = introObject != null ? introObject.transform : null;
         reducedMotion = PlayerPrefs.GetInt(MotionKey, 0) != 0;
         AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
+        fullscreen = PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) != 0;
+        Screen.fullScreen = fullscreen;
 
+        KeybindSettingsPanel.Install(settings);
         int order = 0;
         foreach (var button in GetComponentsInChildren<Button>(true))
         {
@@ -100,7 +105,10 @@ public sealed class WorldMenuPresentation : MonoBehaviour
         });
         settings.Find("Fullscreen").GetComponent<Button>().onClick.AddListener(() =>
         {
-            Screen.fullScreen = !Screen.fullScreen;
+            fullscreen = !fullscreen;
+            Screen.fullScreen = fullscreen;
+            PlayerPrefs.SetInt(FullscreenKey, fullscreen ? 1 : 0);
+            PlayerPrefs.Save();
             RefreshSettings();
         });
         RefreshSettings();
@@ -144,11 +152,12 @@ public sealed class WorldMenuPresentation : MonoBehaviour
         settings.Find("Volume Value").GetComponent<Text>().text = Mathf.RoundToInt(AudioListener.volume * 100f) + "%";
         settings.Find("Motion/Label").GetComponent<Text>().text = "REDUCED MOTION     " + (reducedMotion ? "ON" : "OFF");
         settings.Find("Camera Shake/Label").GetComponent<Text>().text = "CAMERA SHAKE     " + (GameplayHud.CameraShakeEnabled ? "ON" : "OFF");
-        settings.Find("Fullscreen/Label").GetComponent<Text>().text = "FULLSCREEN     " + (Screen.fullScreen ? "ON" : "OFF");
+        settings.Find("Fullscreen/Label").GetComponent<Text>().text = "FULLSCREEN     " + (fullscreen ? "ON" : "OFF");
     }
 
     private void Update()
     {
+        if (PlayerBindings.Blocked) return;
 #if ENABLE_INPUT_SYSTEM
         bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 #elif ENABLE_LEGACY_INPUT_MANAGER

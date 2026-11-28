@@ -2578,6 +2578,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27bd03aa2aa615244867866b5264bbac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMeleeCombo
+  lungeDistance: 6
+  lungeDuration: 0.45
+  lungeCooldown: 3.5
+  lungeWidth: 1.5
+  lungeDamage: 12
   attackCooldown: 1
   meleeRadius: 2.35
   maxTargetHeightDifference: 2
@@ -9444,6 +9449,7 @@ GameObject:
   m_Component:
   - component: {fileID: 401941738}
   - component: {fileID: 401941737}
+  - component: {fileID: 401941739}
   m_Layer: 0
   m_Name: Wave System
   m_TagString: Untagged
@@ -9483,14 +9489,14 @@ MonoBehaviour:
   waves:
   - name: 1
     delayBeforeStart: 2
-    maxConcurrentEnemies: 8
+    maxConcurrentEnemies: 1
     enemies:
     - enemy: 0
       count: 2
     legacySubWaves: []
   - name: 2
     delayBeforeStart: 4
-    maxConcurrentEnemies: 8
+    maxConcurrentEnemies: 2
     enemies:
     - enemy: 2
       count: 3
@@ -9499,7 +9505,7 @@ MonoBehaviour:
     legacySubWaves: []
   - name: 3
     delayBeforeStart: 4
-    maxConcurrentEnemies: 8
+    maxConcurrentEnemies: 3
     enemies:
     - enemy: 0
       count: 3
@@ -9510,14 +9516,14 @@ MonoBehaviour:
     legacySubWaves: []
   - name: Gigante Rei - Boss
     delayBeforeStart: 5
-    maxConcurrentEnemies: 8
+    maxConcurrentEnemies: 1
     enemies:
     - enemy: 4
       count: 1
     legacySubWaves: []
-  - name: Library - Wave 5
+  - name: 5
     delayBeforeStart: 6
-    maxConcurrentEnemies: 8
+    maxConcurrentEnemies: 2
     enemies:
     - enemy: 0
       count: 1
@@ -9530,9 +9536,9 @@ MonoBehaviour:
     - enemy: 5
       count: 1
     legacySubWaves: []
-  - name: Library - Wave 6
+  - name: 6
     delayBeforeStart: 4
-    maxConcurrentEnemies: 8
+    maxConcurrentEnemies: 3
     enemies:
     - enemy: 5
       count: 2
@@ -9549,9 +9555,9 @@ MonoBehaviour:
     - enemy: 7
       count: 1
     legacySubWaves: []
-  - name: Library - Wave 7
+  - name: 7
     delayBeforeStart: 4
-    maxConcurrentEnemies: 8
+    maxConcurrentEnemies: 4
     enemies:
     - enemy: 5
       count: 2
@@ -9568,7 +9574,7 @@ MonoBehaviour:
     - enemy: 6
       count: 3
     legacySubWaves: []
-  - name: Library - Boss
+  - name: Wizard - Boss
     delayBeforeStart: 6
     maxConcurrentEnemies: 1
     enemies:
@@ -9619,6 +9625,22 @@ Transform:
   - {fileID: 100407441}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &401941739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401941736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 707c56bd5fbf4384cb0fc28c1c2b8fd4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RunUpgradeController
+  agilitySpeedBonus: 1
+  meleeRangeBonus: 0.75
+  slamKnockback: 0.6
+  forceKnockbackBonus: 1
 --- !u!1 &403872214
 GameObject:
   m_ObjectHideFlags: 0
@@ -20458,6 +20480,7 @@ MonoBehaviour:
   - {fileID: 834118204}
   afterWave: 4
   fadeDuration: 0.8
+  startInSecondMapForTesting: 1
 --- !u!4 &948853623
 Transform:
   m_ObjectHideFlags: 0

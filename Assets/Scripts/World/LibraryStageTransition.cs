@@ -10,7 +10,12 @@ public sealed class LibraryStageTransition : MonoBehaviour
     [SerializeField] private GameObject[] firstMap;
     [SerializeField,Min(1)] private int afterWave=4;
     [SerializeField,Min(.1f)] private float fadeDuration=.8f;
+    [Header("Testing")]
+    [SerializeField, Tooltip("Editor/development builds only. Start directly in the library and skip the first map waves.")]
+    private bool startInSecondMapForTesting;
     private bool requested,entered;
+    private bool finished;
+    internal bool IsTransitioning=>requested && !finished;
     private Image overlay;
     private WasdBlockMovement player;
     private PlayerMeleeCombo combat;
@@ -20,6 +25,11 @@ public sealed class LibraryStageTransition : MonoBehaviour
     {
         player=FindAnyObjectByType<WasdBlockMovement>();
         combat=player!=null?player.GetComponent<PlayerMeleeCombo>():null;
+        if(startInSecondMapForTesting && (Application.isEditor || Debug.isDebugBuild) && waves!=null && library!=null && !waves.IsReplica)
+        {
+            waves.StartAtWaveForTesting(afterWave+1,fadeDuration*2f+.5f);
+            BeginTransition();
+        }
     }
     private void Update()
     {
@@ -64,6 +74,7 @@ public sealed class LibraryStageTransition : MonoBehaviour
         if(overlay!=null)Destroy(overlay.gameObject);
         if(player!=null)player.enabled=moveEnabled;
         if(combat!=null)combat.enabled=combatEnabled;
+        finished=true;
     }
     private IEnumerator Fade(float from,float to)
     {

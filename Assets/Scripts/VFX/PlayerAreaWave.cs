@@ -13,11 +13,12 @@ public sealed class PlayerAreaWave : MonoBehaviour
     private int damage;
     private bool applyDamage;
     private bool damageFinished;
+    private RunPerkState owner;
 
     internal bool IsActive => Time.time < startedAt + duration;
 
     internal static PlayerAreaWave Spawn(Vector3 origin, float radius, float duration, int damage,
-        float heightDifference, Material template, bool applyDamage, float progress = 0f, float vfxSpeed = 1.3f)
+        float heightDifference, Material template, bool applyDamage, float progress = 0f, float vfxSpeed = 1.3f, RunPerkState owner = null)
     {
         var root = new GameObject("M2 White Shockwave");
         root.transform.position = origin;
@@ -27,6 +28,7 @@ public sealed class PlayerAreaWave : MonoBehaviour
         wave.damage = Mathf.Max(0, damage);
         wave.heightDifference = Mathf.Max(0f, heightDifference);
         wave.applyDamage = applyDamage;
+        wave.owner = owner;
         wave.vfxSpeed = Mathf.Max(0.1f, vfxSpeed);
         wave.startedAt = Time.time - Mathf.Clamp01(progress) * wave.duration;
         wave.candidates = applyDamage ? Object.FindObjectsByType<CombatEnemy>() : null;
@@ -56,7 +58,8 @@ public sealed class PlayerAreaWave : MonoBehaviour
                     !PlayerMeleeCombo.IsInAttackArea(enemy, transform.position, currentRadius, heightDifference))
                     continue;
                 hitEnemies.Add(enemy);
-                enemy.ApplyAreaStrike(damage);
+                using(UpgradeCombat.Begin(owner,UpgradeAttackKind.Slam)) enemy.ApplyAreaStrike(damage);
+                EnemyUpgradeImpulse.Apply(enemy,transform.position,RunUpgradeController.Knockback(owner));
             }
             damageFinished = progress >= 1f;
         }

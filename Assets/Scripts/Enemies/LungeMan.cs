@@ -637,7 +637,15 @@ public abstract class CombatEnemy : MonoBehaviour
 
     protected static int RollPlayerDamage(int baseDamage, int health, out byte hit)
     {
+        baseDamage += UpgradeCombat.Bonus;
         float roll = Random.value;
+        if(UpgradeCombat.Source != null && UpgradeCombat.Source.Has("precision"))
+        {
+            bool crit=roll<.20f;
+            int dealt=Mathf.Min(health,Mathf.RoundToInt(baseDamage*(crit?1.20f:1f)));
+            hit=(byte)(Mathf.Min(dealt,63)|(crit?1<<6:0));
+            return dealt;
+        }
         int critical = roll < 0.05f ? 2 : roll < 0.15f ? 1 : 0;
         float multiplier = critical == 2 ? 1.44f : critical == 1 ? 1.16f : 1f;
         int damage = Mathf.Min(health, Mathf.RoundToInt(baseDamage * multiplier));

@@ -6,7 +6,7 @@ using UnityEngine;
 internal sealed partial class CoopSession
 {
     private const byte WaveEnemyMessage = 3;
-    private const int WaveHeaderBytes = 25;
+    private const int WaveHeaderBytes = 29;
     private WaveDirector waveDirector;
     private readonly Dictionary<ushort, uint> lastEnemySnapshots = new Dictionary<ushort, uint>();
 
@@ -32,6 +32,7 @@ internal sealed partial class CoopSession
         writer.WriteInt(waveDirector.EnemiesWaitingToSpawn);
         writer.WriteInt(waveDirector.TotalEnemiesInCurrentWave);
         writer.WriteFloat(waveDirector.Countdown);
+        writer.WriteFloat(waveDirector.UpgradeRemaining);
         writer.WriteUShort((ushort)waveDirector.Spawned.Count);
         foreach (var enemy in waveDirector.Spawned) writer.WriteUShort(enemy.Id);
     }
@@ -44,14 +45,17 @@ internal sealed partial class CoopSession
         int limit = reader.ReadUShort();
         int alive = reader.ReadInt(), pending = reader.ReadInt(), totalEnemies = reader.ReadInt();
         float countdown = reader.ReadFloat();
+        float upgradeRemaining = reader.ReadFloat();
         int count = reader.ReadUShort();
-        if (stage > WaveDirector.WaveStage.Complete || current > total ||
+        if (!float.IsFinite(countdown) || countdown < 0f ||
+            !float.IsFinite(upgradeRemaining) || upgradeRemaining < 0f || upgradeRemaining > WaveDirector.UpgradeDuration ||
+            stage > WaveDirector.WaveStage.Complete || current > total ||
             limit < 1 || limit > WaveDirector.MaximumConcurrentEnemies ||
             alive < 0 || alive > WaveDirector.MaximumConcurrentEnemies || pending < 0 || totalEnemies < 0 ||
             count > 128 || reader.Length - reader.GetBytesRead() != count * 2) return;
         var manifest = new ushort[count];
         for (int i = 0; i < count; i++) manifest[i] = reader.ReadUShort();
-        waveDirector?.ApplyRemoteWave(stage, current, total, limit, alive, pending, totalEnemies, countdown, manifest);
+        waveDirector?.ApplyRemoteWave(stage, current, total, limit, alive, pending, totalEnemies, countdown, upgradeRemaining, manifest);
         foreach (ushort id in new List<ushort>(lastEnemySnapshots.Keys))
             if (waveDirector == null || !waveDirector.AcceptsReplica(id)) lastEnemySnapshots.Remove(id);
     }

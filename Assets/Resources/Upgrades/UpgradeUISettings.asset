@@ -1,0 +1,442 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 279d83b918a503c49aaab5d67685ff47, type: 3}
+  m_Name: UpgradeUISettings
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeUISettings
+  upgrades:
+  - id: vitality
+    displayName: Vitality
+    tier: Basic
+    description: Gain 25 maximum health.
+    image: {fileID: 2800000, guid: 9fa7b4141486c52498b38c41dd59ee6b, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: healthpack
+    displayName: Health Pack
+    tier: Advanced
+    description: Gain another 25 health
+    image: {fileID: 2800000, guid: b0229ccade97c11478b4fbf124777611, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: survivor
+    displayName: Survivor
+    tier: Advanced
+    description: Heal 10 health after every wave
+    image: {fileID: 2800000, guid: 99acf43ab23727b4b85e86e5b2d4ff9e, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: juggernaut
+    displayName: Juggernaut
+    tier: Legendary
+    description: Gain 50 health
+    image: {fileID: 2800000, guid: 1888c3204faba41439709ed97bb33d98, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: sacrifice
+    displayName: Sacrifice
+    tier: Divine
+    description: Gain 75 health. Whenever allies take damage, you absorb half of it. If there's no allies/playing solo the player just gains 75 health.
+    image: {fileID: 2800000, guid: 91a88fd998abfc945804b4aa4c99782f, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: power
+    displayName: Power
+    tier: Basic
+    description: Your attacks deal 2 more damage.
+    image: {fileID: 2800000, guid: 3c75861d99dbfd640bcd07b6cc081152, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: riposte
+    displayName: Riposte
+    tier: Advanced
+    description: When attacking an attacking enemy (Attack marker is visible), you are granted 3 extra damage which is indicated by a splash effect.
+    image: {fileID: 2800000, guid: d9e5f540787bd9443ad9bbd25293706a, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: adrenaline
+    displayName: Adrenaline
+    tier: Advanced
+    description: While below 50% health, deal an extra 3 damage.
+    image: {fileID: 2800000, guid: d833720de2d4b5c4197793ed7e758a7b, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: parry
+    displayName: Parry
+    tier: Legendary
+    description: Uses your special slot. Parrying attacks will deal your base damage to the attacking enemy, and reset its cooldown. Precision upgrades do not have any effect on Parry's damage.
+    image: {fileID: 2800000, guid: dc59f8d47f4ef0c48a423c8b9dcf1ec4, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: warcry
+    displayName: War Cry
+    tier: Legendary
+    description: Uses your special slot. Gain +4 damage for 6 seconds, then become stunned from exhaustion. Applies to nearby allies too, but buff damage decreases by 1 per ally.
+    image: {fileID: 2800000, guid: cd7c7e8ad0c5b0841b2e4eb4a59a2041, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: force
+    displayName: Force
+    tier: Basic
+    description: Increased knockback and +2 M2 damage.
+    image: {fileID: 2800000, guid: bce3e716998cece42a2f8ce3035b6fd1, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: shatter
+    displayName: Shatter
+    tier: Advanced
+    description: Your slam deals +3 damage and the range is increased +2.
+    image: {fileID: 2800000, guid: 6f3c6d1bed2a1f540b02926daa22219d, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: bruteforce
+    displayName: Brute Force
+    tier: Advanced
+    description: "Knockback enemies even stronger, and your slam\u2019s damage is increased by another +2."
+    image: {fileID: 2800000, guid: 7460dea2f8c21004fbce3089933f354e, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: blackhole
+    displayName: Blackhole
+    tier: Legendary
+    description: Your slam now creates a vortex that pulls in nearby enemies. The range increases by +3 and damage is increased by 3.
+    image: {fileID: 2800000, guid: 5d929b1f4e3cd4a418b961097de18a20, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: cataclysm
+    displayName: Cataclysm
+    tier: Legendary
+    description: "Your slam\u2019s range increases by +2 and deals +2 damage. Slam now has a longer windup and cooldown."
+    image: {fileID: 2800000, guid: 00155768153713a459138ed36b5384b0, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: domino
+    displayName: Domino
+    tier: Legendary
+    description: If you knock back an enemy and it hits another enemy, those hit will take 10 damage and be Dazed (basically slowed) momentarely.
+    image: {fileID: 2800000, guid: 1d0632f1f8547f34d93378c99594f4b3, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: range
+    displayName: Range
+    tier: Basic
+    description: Increase M1 range and deal 2 more lunge damage.
+    image: {fileID: 2800000, guid: 52124e9d781b4d24fbfed87c26c88637, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: maestro
+    displayName: Maestro
+    tier: Advanced
+    description: Your lunge deals +2 damage, the range is increased +2, and the cooldown is lower.
+    image: {fileID: 2800000, guid: df063cd75328a58499f5d0cb37b25a39, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: evade
+    displayName: Evade
+    tier: Advanced
+    description: Lunge can now Dodge.
+    image: {fileID: 0}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: reaper
+    displayName: Reaper
+    tier: Legendary
+    description: Your lunge now deals 4 more damage and its range is extended +3. Red trails now emit from your eyes. Killing with your lunge resets its cooldown and empowers the next lunge with +12 damage.
+    image: {fileID: 2800000, guid: 8530a2525d04b58478fbd6f038c37369, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: phantomstep
+    displayName: Phantom Step
+    tier: Legendary
+    description: Lunge becomes nearly instant, +3 Lunge damage, and decreased lunge cooldown.
+    image: {fileID: 0}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: eclipse
+    displayName: Eclipse
+    tier: Divine
+    description: Becomes your Special (8 second cooldown). Activates Reaper's kill effect.
+    image: {fileID: 0}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: agility
+    displayName: Agility
+    tier: Basic
+    description: Move faster.
+    image: {fileID: 2800000, guid: efa56a165d037384b93acc04e2a54061, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: fleetfoot
+    displayName: Fleetfoot
+    tier: Advanced
+    description: Your dash goes further and has a shorter cooldown.
+    image: {fileID: 2800000, guid: 9f3f168ec5d5bd9479637b539f32432a, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: untouchable
+    displayName: Untouchable
+    tier: Advanced
+    description: Dodging removes dash cooldown. Dodging is when you perfect time the dodge/lunge if you have the perk evade, like the one we already have for the dodge
+    image: {fileID: 2800000, guid: 070d94a359f7290429c9ab20e6723ddf, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: haste
+    displayName: Haste
+    tier: Advanced
+    description: Your attacks are now faster.
+    image: {fileID: 2800000, guid: c9250626cc788bc43ab1bb06b3243586, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: perfectdodge
+    displayName: Perfect Dodge
+    tier: Legendary
+    description: Dodging an attack with the 1st half of your dash grants a shield for 4 seconds. While the shield is active, Perfect Dodge is disabled.
+    image: {fileID: 2800000, guid: 5a6e614303b20b641b94d1baab2c25fb, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: shadowstep
+    displayName: Shadowstep
+    tier: Legendary
+    description: Your dash is nearly instant and has a lower cooldown. Player fades in and out vfx wise while having this perk
+    image: {fileID: 2800000, guid: e1a46057583bb5d44904ac7871801ea6, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: precision
+    displayName: Precision
+    tier: Basic
+    description: 20% critical chance. Critical hits deal 20% extra damage.
+    image: {fileID: 2800000, guid: 93d05a4a22b418746a478e002ff9cfd4, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: deadeye
+    displayName: Deadeye
+    tier: Advanced
+    description: Adds 15% critical chance and 15% critical damage.
+    image: {fileID: 2800000, guid: cc926990b1c1473499e05f44ad0ac2e9, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: overload
+    displayName: Overload
+    tier: Legendary
+    description: Critical attacks do a 5 damage AoE attack
+    image: {fileID: 2800000, guid: bda00e2859a0558429c7e5fa109ae83e, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: rhythm
+    displayName: Rhythm
+    tier: Legendary
+    description: Every fourth hit gives 100% critical chance.
+    image: {fileID: 2800000, guid: f62790e7cccd26b48a3d1344dc4b0c53, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: assassin
+    displayName: Assassin
+    tier: Legendary
+    description: Attacking an enemy from behind now deals an extra 5 damage. This is indicated by a slash effect.
+    image: {fileID: 2800000, guid: fa86d3a32567e224a8eb44393194313c, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: giantslayer
+    displayName: Giantslayer
+    tier: Legendary
+    description: Deal 1 extra damage for every 20 max health above 80 an enemy has (140 HP = +3 Damage). This is capped at 3 damage.
+    image: {fileID: 2800000, guid: 6313a7aad5f4dbc4db1ac733b6b183af, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: dismantle
+    displayName: Dismantle
+    tier: Legendary
+    description: Your melee attacks now unleashes long-range slashes but deal 2 less damage.
+    image: {fileID: 2800000, guid: 23c4ab58cf5d2b640bc8219ac4f03d00, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: cleave
+    displayName: Cleave
+    tier: Divine
+    description: Uses your special slot. Unleash a powerful long-ranged slash that deals your base damage +8.
+    image: {fileID: 2800000, guid: 6a5dfbb38286c3b49baf8f95a29cd261, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: chain
+    displayName: Chain
+    tier: Legendary
+    description: Your melee can now hit an additional nearby enemy with half the damage.
+    image: {fileID: 2800000, guid: 06eb045dd4e0b744db5aae1d671e8fe0, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: cascade
+    displayName: Cascade
+    tier: Divine
+    description: Your melee can now hit two additional nearby enemies with half the damage (with chain it was 2 enemies at the same time, with this it hits 3 enemies at a time). Multi-target attacks can now chain once at a quarter of the damage.
+    image: {fileID: 0}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: momentum
+    displayName: Momentum
+    tier: Legendary
+    description: Each dodge gives a stack of momentum, maximum 4. One stack gives +1 extra damage and +1 movement speed. Taking damage removes all stacks.
+    image: {fileID: 2800000, guid: 61f1de88fc55f724e929bb448a8942ec, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: cyclone
+    displayName: Cyclone
+    tier: Legendary
+    description: Every 3rd attack is replaced by a circular AOE slash, along with +3 damage during it.
+    image: {fileID: 2800000, guid: 068c47a40d13a2141bf20708a3330b24, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: bane
+    displayName: Bane
+    tier: Legendary
+    description: Executes enemies under 30% health when dealing critical damage. Effect is reduced to dealing +5 damage against bosses.
+    image: {fileID: 2800000, guid: 997f10c64ea648c489a8c8726604253a, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: bundle
+    displayName: Bundle
+    tier: Legendary
+    description: Hitting 3+ enemies on a slam grants 100% crit rate.
+    image: {fileID: 2800000, guid: 24b346887d7df924bb5a1fb8462e9d83, type: 3}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  - id: thorns
+    displayName: Thorns
+    tier: Legendary
+    description: Reflect triple the damage taken to the attacker and nearby enemies.
+    image: {fileID: 0}
+    customDiamondColor: 0
+    diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  panel:
+    background: {r: 0, g: 0, b: 0, a: 0.78039217}
+    border: {r: 0, g: 0, b: 0, a: 0.78039217}
+    borderSize: {x: 2, y: -2}
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+  diamonds:
+    background: {r: 0, g: 0, b: 0, a: 1}
+    border: {r: 0, g: 0, b: 0, a: 1}
+    selectedBorder: {r: 1, g: 1, b: 1, a: 1}
+    borderWidth: 2
+    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    interactionColors:
+      m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+      m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+      m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+      m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+      m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+      m_ColorMultiplier: 1
+      m_FadeDuration: 0.1
+  buttons:
+    selectBackground: {r: 0.19, g: 0.56, b: 0.27, a: 0.98}
+    blockBackground: {r: 0.55, g: 0.08, b: 0.055, a: 0.98}
+    interactionColors:
+      m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+      m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+      m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+      m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+      m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+      m_ColorMultiplier: 1
+      m_FadeDuration: 0.1
+  text:
+    font: {fileID: 0}
+    title: {r: 0.95, g: 0.96, b: 0.92, a: 1}
+    tier: {r: 0.95, g: 0.96, b: 0.92, a: 1}
+    description: {r: 0.95, g: 0.96, b: 0.92, a: 1}
+    numbers: {r: 0.95, g: 0.96, b: 0.92, a: 1}
+    buttons: {r: 0.95, g: 0.96, b: 0.92, a: 1}
+    shortcuts: {r: 0.95, g: 0.96, b: 0.92, a: 1}
+    messages: {r: 0.95, g: 0.96, b: 0.92, a: 1}
+    outline: {r: 0, g: 0, b: 0, a: 1}
+    outlineSize: {x: 1, y: -1}
+    titleSize: 27
+    tierSize: 18
+    descriptionSize: 19
+    numberSize: 19
+    buttonSize: 25
+    shortcutSize: 14
+    emptyMessageSize: 23
+    toastSize: 25
+  layout:
+    diamondSize: 84
+    iconSize: 38
+    horizontalSpacing: 108
+    verticalSpacing: 72
+    topOffset: 65
+    numberOffset: 44
+    panelPosition: {x: 0, y: -30}
+    panelSize: {x: 560, y: 220}
+    titlePosition: {x: 60, y: 78}
+    titleSize: {x: 390, y: 38}
+    tierPosition: {x: -211, y: 78}
+    tierSize: {x: 110, y: 32}
+    descriptionPosition: {x: 52, y: 19}
+    descriptionSize: {x: 405, y: 70}
+    largeIconPosition: {x: -205, y: -45}
+    largeIconSize: 98
+    buttonSize: {x: 220, y: 50}
+    selectPosition: {x: -145, y: -152}
+    blockPosition: {x: 145, y: -152}
+    shortcutOffset: -43
+    emptyMessagePosition: {x: 0, y: -90}
+    toastPosition: {x: 0, y: -56}
+    toastDuration: 3
+  labels:
+    select: SELECT
+    block: BLOCK
+    blockUsed: BLOCK USED
+    pending: WAITING...
+    acquired: ACQUIRED
+    selectShortcut: ENTER
+    blockShortcut: BACKSPACE
+    empty: No upgrades available for this run.
+    acquiredPrefix: 'UPGRADE ACQUIRED: '

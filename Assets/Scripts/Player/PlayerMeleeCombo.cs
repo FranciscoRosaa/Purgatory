@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 [DefaultExecutionOrder(550)]
 [RequireComponent(typeof(WasdBlockMovement))]
-public sealed class PlayerMeleeCombo : MonoBehaviour
+public sealed partial class PlayerMeleeCombo : MonoBehaviour
 {
     internal const int StrikeCount = 3;
     internal const float DefaultAttackCooldown = 1.25f;
@@ -109,16 +109,9 @@ public sealed class PlayerMeleeCombo : MonoBehaviour
 
     private void Update()
     {
-#if ENABLE_INPUT_SYSTEM
-        bool pressed = Mouse.current?.leftButton.wasPressedThisFrame == true;
-        bool areaPressed = Mouse.current?.rightButton.wasPressedThisFrame == true;
-#elif ENABLE_LEGACY_INPUT_MANAGER
-        bool pressed = Input.GetMouseButtonDown(0);
-        bool areaPressed = Input.GetMouseButtonDown(1);
-#else
-        bool pressed = false;
-        bool areaPressed = false;
-#endif
+        if (lunging) { AdvanceLunge(); return; }
+        bool pressed = PlayerBindings.Pressed(PlayerAction.PrimaryAttack);
+        bool areaPressed = PlayerBindings.Pressed(PlayerAction.AreaAttack);
         if (areaAttacking)
         {
             if (areaWave == null || !areaWave.IsActive || (hud != null && hud.Health <= 0))
@@ -129,6 +122,7 @@ public sealed class PlayerMeleeCombo : MonoBehaviour
         if (hud != null && hud.Health <= 0)
             return;
 
+        if (PlayerBindings.Pressed(PlayerAction.Lunge) && TryBeginLunge(Time.time)) return;
         if (areaPressed && TryBeginAreaAttack(Time.time))
             return;
         TickCombo(pressed, Time.time);
@@ -170,6 +164,7 @@ public sealed class PlayerMeleeCombo : MonoBehaviour
 
     private void OnDisable()
     {
+        EndLunge();
         presentation?.Clear();
         EndStrike();
         EndAreaAttack();
@@ -177,15 +172,16 @@ public sealed class PlayerMeleeCombo : MonoBehaviour
 
     private void OnDestroy() => presentation?.Dispose();
 
-    internal bool ApplyMeleeAttack(Vector3 position, Vector3 forward, int attackIndex)
+    internal bool ApplyMeleeAttack(Vector3 position, Vector3 forward, int attackIndex, RunPerkState perks = null)
     {
         if (attackIndex < 0 || attackIndex >= StrikeCount)
             return false;
-        var target = SelectMeleeTarget(position, forward, meleeRadius, maxTargetHeightDifference);
+        perks = perks ?? RunUpgradeController.LocalState;
+        var target = SelectMeleeTarget(position, forward, meleeRadius+RunUpgradeController.RangeBonus(perks), maxTargetHeightDifference);
         if (target == null)
             return false;
         int previousHealth = target.Health;
-        target.ApplyMeleeStrike(attackIndex);
+        using(UpgradeCombat.Begin(perks,UpgradeAttackKind.Melee)) target.ApplyMeleeStrike(attackIndex);
         if (target.Health == previousHealth)
             return false;
         CombatAudio.Hit(target.transform.position, attackIndex);
@@ -220,7 +216,8 @@ public sealed class PlayerMeleeCombo : MonoBehaviour
 
     internal static bool IsInAttackArea(CombatEnemy enemy, Vector3 center, float radius, float heightDifference)
     {
-        if (enemy == null || !enemy.isActiveAndEnabled || enemy.Health <= 0)
+        if (enemy == null || !enemy.isActiveAndEnabled || enemy.Health <= 0 ||
+            (enemy is BlackNinja ninja && ninja.IsInvulnerable))
             return false;
         var offset = enemy.transform.position - center;
         if (Mathf.Abs(offset.y) > heightDifference)
@@ -251,13 +248,13 @@ public sealed class PlayerMeleeCombo : MonoBehaviour
         return true;
     }
 
-    internal PlayerAreaWave SpawnAreaWave(Vector3 origin, bool applyDamage, float progress = 0f)
+    internal PlayerAreaWave SpawnAreaWave(Vector3 origin, bool applyDamage, float progress = 0f, RunPerkState owner = null)
     {
         if (progress * AreaDuration < 0.35f)
             CombatAudio.Shout(origin);
         return PlayerAreaWave.Spawn(origin, AreaRadius, AreaDuration, areaDamage, maxTargetHeightDifference,
             areaVfxMaterial != null ? areaVfxMaterial : movement.WindMaterial,
-            applyDamage, progress, Mathf.Max(0.1f, areaVfxSpeed));
+            applyDamage, progress, Mathf.Max(0.1f, areaVfxSpeed), owner ?? RunUpgradeController.LocalState);
     }
 
     internal void PlayAreaAnimation(Animator target, float progress = 0f)

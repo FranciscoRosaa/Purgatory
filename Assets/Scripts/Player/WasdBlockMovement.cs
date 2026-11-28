@@ -47,7 +47,7 @@ public sealed class WasdBlockMovement : MonoBehaviour
     internal float DashReach => dashSpeed * dashDuration;
     internal float DashDuration => dashDuration;
     internal bool IsAttackSlowed => Time.time < attackSlowUntil;
-    internal float CurrentMoveSpeed => speed * (IsAttackSlowed ? attackSpeedMultiplier : 1f);
+    internal float CurrentMoveSpeed => (speed + RunUpgradeController.SpeedBonus) * (IsAttackSlowed ? attackSpeedMultiplier : 1f);
 
     internal void SlowForAttack(float multiplier, float duration)
     {
@@ -201,25 +201,11 @@ public sealed class WasdBlockMovement : MonoBehaviour
             return;
         }
 
-#if ENABLE_INPUT_SYSTEM
-        var keyboard = Keyboard.current;
-        if (keyboard == null)
-            return;
-
-        bool forward = keyboard.wKey.isPressed;
-        bool backward = keyboard.sKey.isPressed;
-        bool left = keyboard.aKey.isPressed;
-        bool right = keyboard.dKey.isPressed;
-        bool dashPressed = keyboard.leftShiftKey.wasPressedThisFrame || keyboard.rightShiftKey.wasPressedThisFrame;
-#elif ENABLE_LEGACY_INPUT_MANAGER
-        bool forward = Input.GetKey(KeyCode.W);
-        bool backward = Input.GetKey(KeyCode.S);
-        bool left = Input.GetKey(KeyCode.A);
-        bool right = Input.GetKey(KeyCode.D);
-        bool dashPressed = Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift);
-#else
-        return;
-#endif
+        bool forward = PlayerBindings.Held(PlayerAction.Forward);
+        bool backward = PlayerBindings.Held(PlayerAction.Backward);
+        bool left = PlayerBindings.Held(PlayerAction.Left);
+        bool right = PlayerBindings.Held(PlayerAction.Right);
+        bool dashPressed = PlayerBindings.Pressed(PlayerAction.Dash);
 
 #if ENABLE_INPUT_SYSTEM || ENABLE_LEGACY_INPUT_MANAGER
         float x = (right ? 1f : 0f) - (left ? 1f : 0f);
@@ -278,6 +264,16 @@ public sealed class WasdBlockMovement : MonoBehaviour
             dashTimeLeft = 0f;
             break;
         }
+    }
+
+    internal bool MoveAttackStep(Vector3 offset)
+    {
+        if (offset.sqrMagnitude > 0f)
+        {
+            targetRotation = Quaternion.LookRotation(offset, Vector3.up);
+            if (characterVisual != null) characterVisual.rotation = targetRotation;
+        }
+        return TryMove(offset, false);
     }
 
     private bool TryMove(Vector3 offset, bool faceMovement = true)

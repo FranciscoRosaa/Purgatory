@@ -64,6 +64,12 @@ public sealed class GameplayHud : MonoBehaviour
 
     internal void TakeDamage(int amount) => SetHealth(health - amount);
 
+    internal void ApplyVitality(bool heal)
+    {
+        maxHealth += 25;
+        SetHealth(heal && health>0 ? health+25 : health);
+    }
+
     internal void ShowPerfectDodge(Transform target)
     {
         dodgeTarget = target;

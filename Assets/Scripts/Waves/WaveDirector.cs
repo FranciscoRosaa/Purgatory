@@ -10,6 +10,7 @@ public enum WaveEnemyKind : byte { LungeMan, Giant, RedNinja, TrueHealer, GiantK
 public sealed class WaveDirector : MonoBehaviour
 {
     public const int MaximumConcurrentEnemies = 32;
+    internal const float UpgradeDuration = 50f;
 
     [Serializable]
     public sealed class EnemyGroup
@@ -89,6 +90,11 @@ public sealed class WaveDirector : MonoBehaviour
     private ushort nextEnemyId;
     private int remoteAlive, remotePending, remoteTotal, remoteEnemyTotal, remoteLimit;
     private float remoteCountdown;
+    private float upgradeEndsAt = float.NegativeInfinity;
+    private float remoteUpgradeEndsAt = float.NegativeInfinity;
+    private WaveUpgradeBar upgradeBar;
+    internal float UpgradeRemaining => Mathf.Max(0f, (IsReplica ? remoteUpgradeEndsAt : upgradeEndsAt) - Time.time);
+    internal int UpgradeRound => stage==WaveStage.Complete?CurrentWave:Mathf.Max(0,CurrentWave-1);
     private string displayedStatus;
 
     public WaveStage Stage => stage;
@@ -144,6 +150,10 @@ public sealed class WaveDirector : MonoBehaviour
         MigrateLegacyWaves();
         player = FindAnyObjectByType<WasdBlockMovement>();
         hud = FindAnyObjectByType<GameplayHud>();
+        if (hud != null) upgradeBar = WaveUpgradeBar.Create(hud.transform);
+        var upgrades = GetComponent<RunUpgradeController>();
+        if (upgrades == null) upgrades = gameObject.AddComponent<RunUpgradeController>();
+        upgrades.Initialize(this,hud);
         session = FindAnyObjectByType<CoopSession>();
         foreach (var enemy in sceneEnemiesToReplace)
             if (enemy != null) enemy.SetActive(false);
@@ -169,6 +179,7 @@ public sealed class WaveDirector : MonoBehaviour
         ClearSpawned();
         pending.Clear();
         waveIndex = 0;
+        upgradeEndsAt = float.NegativeInfinity;
         MigrateLegacyWaves();
         if (waves == null || waves.Length == 0)
         {
@@ -180,10 +191,35 @@ public sealed class WaveDirector : MonoBehaviour
         RefreshHud();
     }
 
+    // Used by the optional library test checkbox. Normal progression is unchanged.
+    internal void StartAtWaveForTesting(int firstWave, float delay)
+    {
+        if (!Application.isPlaying || IsReplica) return;
+        ClearSpawned();
+        pending.Clear();
+        MigrateLegacyWaves();
+        waveIndex = Mathf.Max(0, firstWave - 1);
+        upgradeEndsAt = float.NegativeInfinity;
+        if (waves == null || waveIndex >= waves.Length)
+        {
+            stage = WaveStage.Complete;
+        }
+        else
+        {
+            stage = WaveStage.Countdown;
+            nextWaveAt = Time.time + Mathf.Max(0f, delay);
+        }
+        RefreshHud();
+    }
+
     internal void Tick(float now)
     {
         CleanupDefeated(now);
-        if (stage == WaveStage.Countdown && now >= nextWaveAt) BeginWave();
+        if (stage == WaveStage.Countdown && now >= nextWaveAt)
+        {
+            var transition=FindAnyObjectByType<LibraryStageTransition>();
+            if(transition==null || !transition.IsTransitioning)BeginWave();
+        }
         if (stage != WaveStage.Spawning && stage != WaveStage.Fighting) return;
 
         int alive = AliveEnemies;
@@ -218,6 +254,19 @@ public sealed class WaveDirector : MonoBehaviour
         return null;
     }
 
+    internal void CompleteUpgradeIntermission()
+    {
+        if(IsReplica || UpgradeRemaining<=0f)return;
+        upgradeEndsAt=Time.time;
+        if(stage==WaveStage.Countdown)
+        {
+            nextWaveAt=Time.time;
+            Tick(Time.time);
+        }
+        RefreshHud();
+    }
+    internal void RefreshUpgradePresentation()=>RefreshHud();
+
     private void BeginWave()
     {
         pending.Clear();
@@ -243,12 +292,13 @@ public sealed class WaveDirector : MonoBehaviour
 
     private void FinishWave(float now)
     {
+        upgradeEndsAt = now + UpgradeDuration;
         if (waveIndex + 1 >= waves.Length) stage = WaveStage.Complete;
         else
         {
             waveIndex++;
             stage = WaveStage.Countdown;
-            nextWaveAt = now + Mathf.Max(0f, CurrentDefinition?.delayBeforeStart ?? 0f);
+            nextWaveAt = upgradeEndsAt;
         }
     }
 
@@ -380,7 +430,7 @@ public sealed class WaveDirector : MonoBehaviour
     }
 
     internal void ApplyRemoteWave(WaveStage value, int current, int total, int limit,
-        int alive, int waiting, int totalEnemies, float countdown, ushort[] manifest)
+        int alive, int waiting, int totalEnemies, float countdown, float upgradeRemaining, ushort[] manifest)
     {
         stage = value;
         waveIndex = Mathf.Max(0, current - 1);
@@ -390,6 +440,7 @@ public sealed class WaveDirector : MonoBehaviour
         remotePending = waiting;
         remoteEnemyTotal = Mathf.Max(0, totalEnemies);
         remoteCountdown = Time.time + Mathf.Max(0f, countdown);
+        remoteUpgradeEndsAt = Time.time + Mathf.Clamp(upgradeRemaining, 0f, UpgradeDuration);
         remoteManifest.Clear();
         foreach (ushort id in manifest) remoteManifest.Add(id);
         for (int i = spawned.Count - 1; i >= 0; i--)
@@ -405,6 +456,9 @@ public sealed class WaveDirector : MonoBehaviour
 
     private void RefreshHud()
     {
+        var local=RunUpgradeController.Local;
+        bool chosen=local!=null && local.State.OfferRound==UpgradeRound && local.State.Selected.Length>0;
+        upgradeBar?.SetRemaining(chosen?0f:UpgradeRemaining, UpgradeDuration);
         hud?.SetWave(CurrentWave, TotalWaves);
         hud?.SetEnemyCount(RemainingEnemiesInCurrentWave, TotalEnemiesInCurrentWave);
         if (statusLabel == null) return;
@@ -421,7 +475,11 @@ public sealed class WaveDirector : MonoBehaviour
         foreach (var entry in spawned) if (entry.Enemy != null) Destroy(entry.Enemy.gameObject);
         spawned.Clear();
     }
-    private void OnDestroy() => ClearSpawned();
+    private void OnDestroy()
+    {
+        ClearSpawned();
+        if (upgradeBar != null) Destroy(upgradeBar.gameObject);
+    }
     private static float PlanarDistance(Vector3 a, Vector3 b)
     { var offset = a - b; offset.y = 0f; return offset.sqrMagnitude; }
 }

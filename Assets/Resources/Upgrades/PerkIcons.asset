@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb028d78a21a97f458c7febc3848204c, type: 3}
+  m_Name: PerkIcons
+  m_EditorClassIdentifier: Assembly-CSharp::PerkIconLibrary
+  entries:
+  - id: adrenaline
+    texture: {fileID: 2800000, guid: d833720de2d4b5c4197793ed7e758a7b, type: 3}
+  - id: agility
+    texture: {fileID: 2800000, guid: efa56a165d037384b93acc04e2a54061, type: 3}
+  - id: assassin
+    texture: {fileID: 2800000, guid: fa86d3a32567e224a8eb44393194313c, type: 3}
+  - id: bane
+    texture: {fileID: 2800000, guid: 997f10c64ea648c489a8c8726604253a, type: 3}
+  - id: blackhole
+    texture: {fileID: 2800000, guid: 5d929b1f4e3cd4a418b961097de18a20, type: 3}
+  - id: bruteforce
+    texture: {fileID: 2800000, guid: 7460dea2f8c21004fbce3089933f354e, type: 3}
+  - id: bundle
+    texture: {fileID: 2800000, guid: 24b346887d7df924bb5a1fb8462e9d83, type: 3}
+  - id: cataclysm
+    texture: {fileID: 2800000, guid: 00155768153713a459138ed36b5384b0, type: 3}
+  - id: chain
+    texture: {fileID: 2800000, guid: 06eb045dd4e0b744db5aae1d671e8fe0, type: 3}
+  - id: cleave
+    texture: {fileID: 2800000, guid: 6a5dfbb38286c3b49baf8f95a29cd261, type: 3}
+  - id: cyclone
+    texture: {fileID: 2800000, guid: 068c47a40d13a2141bf20708a3330b24, type: 3}
+  - id: deadeye
+    texture: {fileID: 2800000, guid: cc926990b1c1473499e05f44ad0ac2e9, type: 3}
+  - id: dismantle
+    texture: {fileID: 2800000, guid: 23c4ab58cf5d2b640bc8219ac4f03d00, type: 3}
+  - id: domino
+    texture: {fileID: 2800000, guid: 1d0632f1f8547f34d93378c99594f4b3, type: 3}
+  - id: fleetfoot
+    texture: {fileID: 2800000, guid: 9f3f168ec5d5bd9479637b539f32432a, type: 3}
+  - id: force
+    texture: {fileID: 2800000, guid: bce3e716998cece42a2f8ce3035b6fd1, type: 3}
+  - id: giantslayer
+    texture: {fileID: 2800000, guid: 6313a7aad5f4dbc4db1ac733b6b183af, type: 3}
+  - id: haste
+    texture: {fileID: 2800000, guid: c9250626cc788bc43ab1bb06b3243586, type: 3}
+  - id: healthpack
+    texture: {fileID: 2800000, guid: b0229ccade97c11478b4fbf124777611, type: 3}
+  - id: juggernaut
+    texture: {fileID: 2800000, guid: 1888c3204faba41439709ed97bb33d98, type: 3}
+  - id: maestro
+    texture: {fileID: 2800000, guid: df063cd75328a58499f5d0cb37b25a39, type: 3}
+  - id: momentum
+    texture: {fileID: 2800000, guid: 61f1de88fc55f724e929bb448a8942ec, type: 3}
+  - id: overload
+    texture: {fileID: 2800000, guid: bda00e2859a0558429c7e5fa109ae83e, type: 3}
+  - id: parry
+    texture: {fileID: 2800000, guid: dc59f8d47f4ef0c48a423c8b9dcf1ec4, type: 3}
+  - id: perfectdodge
+    texture: {fileID: 2800000, guid: 5a6e614303b20b641b94d1baab2c25fb, type: 3}
+  - id: power
+    texture: {fileID: 2800000, guid: 3c75861d99dbfd640bcd07b6cc081152, type: 3}
+  - id: precision
+    texture: {fileID: 2800000, guid: 93d05a4a22b418746a478e002ff9cfd4, type: 3}
+  - id: range
+    texture: {fileID: 2800000, guid: 52124e9d781b4d24fbfed87c26c88637, type: 3}
+  - id: reaper
+    texture: {fileID: 2800000, guid: 8530a2525d04b58478fbd6f038c37369, type: 3}
+  - id: rhythm
+    texture: {fileID: 2800000, guid: f62790e7cccd26b48a3d1344dc4b0c53, type: 3}
+  - id: riposte
+    texture: {fileID: 2800000, guid: d9e5f540787bd9443ad9bbd25293706a, type: 3}
+  - id: sacrifice
+    texture: {fileID: 2800000, guid: 91a88fd998abfc945804b4aa4c99782f, type: 3}
+  - id: secondwind
+    texture: {fileID: 2800000, guid: d5d30a17c037c494e93ebc15ebfa3ffe, type: 3}
+  - id: shadowstep
+    texture: {fileID: 2800000, guid: e1a46057583bb5d44904ac7871801ea6, type: 3}
+  - id: shatter
+    texture: {fileID: 2800000, guid: 6f3c6d1bed2a1f540b02926daa22219d, type: 3}
+  - id: survivor
+    texture: {fileID: 2800000, guid: 99acf43ab23727b4b85e86e5b2d4ff9e, type: 3}
+  - id: untouchable
+    texture: {fileID: 2800000, guid: 070d94a359f7290429c9ab20e6723ddf, type: 3}
+  - id: vitality
+    texture: {fileID: 2800000, guid: 9fa7b4141486c52498b38c41dd59ee6b, type: 3}
+  - id: warcry
+    texture: {fileID: 2800000, guid: cd7c7e8ad0c5b0841b2e4eb4a59a2041, type: 3}

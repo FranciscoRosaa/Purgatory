@@ -1,0 +1,530 @@
+{
+  "source": "Purgatory Upgrades.xlsx",
+  "perks": [
+    {
+      "id": "vitality",
+      "name": "Vitality",
+      "rarity": "Basic",
+      "family": "Vitality",
+      "description": "Gain 25 health",
+      "prerequisites": [],
+      "special": false,
+      "sourceRow": 4
+    },
+    {
+      "id": "healthpack",
+      "name": "Health Pack",
+      "rarity": "Advanced",
+      "family": "Vitality",
+      "description": "Gain another 25 health",
+      "prerequisites": [
+        "vitality"
+      ],
+      "special": false,
+      "sourceRow": 5
+    },
+    {
+      "id": "survivor",
+      "name": "Survivor",
+      "rarity": "Advanced",
+      "family": "Vitality",
+      "description": "Heal 10 health after every wave",
+      "prerequisites": [
+        "vitality"
+      ],
+      "special": false,
+      "sourceRow": 6
+    },
+    {
+      "id": "juggernaut",
+      "name": "Juggernaut",
+      "rarity": "Legendary",
+      "family": "Vitality",
+      "description": "Gain 50 health",
+      "prerequisites": [
+        "vitality",
+        "healthpack"
+      ],
+      "special": false,
+      "sourceRow": 7
+    },
+    {
+      "id": "sacrifice",
+      "name": "Sacrifice",
+      "rarity": "Divine",
+      "family": "Vitality",
+      "description": "Gain 75 health. Whenever allies take damage, you absorb half of it. If there's no allies/playing solo the player just gains 75 health.",
+      "prerequisites": [
+        "juggernaut"
+      ],
+      "special": false,
+      "sourceRow": 8
+    },
+    {
+      "id": "power",
+      "name": "Power",
+      "rarity": "Basic",
+      "family": "Power",
+      "description": "Increase base damage by 2.",
+      "prerequisites": [],
+      "special": false,
+      "sourceRow": 10
+    },
+    {
+      "id": "riposte",
+      "name": "Riposte",
+      "rarity": "Advanced",
+      "family": "Power",
+      "description": "When attacking an attacking enemy (Attack marker is visible), you are granted 3 extra damage which is indicated by a splash effect.",
+      "prerequisites": [
+        "power"
+      ],
+      "special": false,
+      "sourceRow": 11
+    },
+    {
+      "id": "adrenaline",
+      "name": "Adrenaline",
+      "rarity": "Advanced",
+      "family": "Power",
+      "description": "While below 50% health, deal an extra 3 damage.",
+      "prerequisites": [
+        "power"
+      ],
+      "special": false,
+      "sourceRow": 12
+    },
+    {
+      "id": "parry",
+      "name": "Parry",
+      "rarity": "Legendary",
+      "family": "Power",
+      "description": "Uses your special slot. Parrying attacks will deal your base damage to the attacking enemy, and reset its cooldown. Precision upgrades do not have any effect on Parry's damage.",
+      "prerequisites": [
+        "power",
+        "riposte"
+      ],
+      "special": true,
+      "sourceRow": 13
+    },
+    {
+      "id": "warcry",
+      "name": "War Cry",
+      "rarity": "Legendary",
+      "family": "Power",
+      "description": "Uses your special slot. Gain +4 damage for 6 seconds, then become stunned from exhaustion. Applies to nearby allies too, but buff damage decreases by 1 per ally.",
+      "prerequisites": [
+        "power",
+        "adrenaline"
+      ],
+      "special": true,
+      "sourceRow": 14
+    },
+    {
+      "id": "force",
+      "name": "Force",
+      "rarity": "Basic",
+      "family": "Force",
+      "description": "(The slam damage is the M2). Knockback enemies more, and receive +2 slam damage.",
+      "prerequisites": [],
+      "special": false,
+      "sourceRow": 16
+    },
+    {
+      "id": "shatter",
+      "name": "Shatter",
+      "rarity": "Advanced",
+      "family": "Force",
+      "description": "Your slam deals +3 damage and the range is increased +2.",
+      "prerequisites": [
+        "force"
+      ],
+      "special": false,
+      "sourceRow": 17
+    },
+    {
+      "id": "bruteforce",
+      "name": "Brute Force",
+      "rarity": "Advanced",
+      "family": "Force",
+      "description": "Knockback enemies even stronger, and your slam’s damage is increased by another +2.",
+      "prerequisites": [
+        "force"
+      ],
+      "special": false,
+      "sourceRow": 18
+    },
+    {
+      "id": "blackhole",
+      "name": "Blackhole",
+      "rarity": "Legendary",
+      "family": "Force",
+      "description": "Your slam now creates a vortex that pulls in nearby enemies. The range increases by +3 and damage is increased by 3.",
+      "prerequisites": [
+        "force",
+        "shatter"
+      ],
+      "special": false,
+      "sourceRow": 19
+    },
+    {
+      "id": "cataclysm",
+      "name": "Cataclysm",
+      "rarity": "Legendary",
+      "family": "Force",
+      "description": "Your slam’s range increases by +2 and deals +2 damage. Slam now has a longer windup and cooldown.",
+      "prerequisites": [
+        "force",
+        "shatter"
+      ],
+      "special": false,
+      "sourceRow": 20
+    },
+    {
+      "id": "domino",
+      "name": "Domino",
+      "rarity": "Legendary",
+      "family": "Force",
+      "description": "If you knock back an enemy and it hits another enemy, those hit will take 10 damage and be Dazed (basically slowed) momentarely.",
+      "prerequisites": [
+        "force",
+        "bruteforce"
+      ],
+      "special": false,
+      "sourceRow": 21
+    },
+    {
+      "id": "range",
+      "name": "Range",
+      "rarity": "Basic",
+      "family": "Range",
+      "description": "More range on your melee attacks, and +2 lunge damage.",
+      "prerequisites": [],
+      "special": false,
+      "sourceRow": 23
+    },
+    {
+      "id": "maestro",
+      "name": "Maestro",
+      "rarity": "Advanced",
+      "family": "Range",
+      "description": "Your lunge deals +2 damage, the range is increased +2, and the cooldown is lower.",
+      "prerequisites": [
+        "range"
+      ],
+      "special": false,
+      "sourceRow": 24
+    },
+    {
+      "id": "evade",
+      "name": "Evade",
+      "rarity": "Advanced",
+      "family": "Range",
+      "description": "Lunge can now Dodge.",
+      "prerequisites": [
+        "range"
+      ],
+      "special": false,
+      "sourceRow": 25
+    },
+    {
+      "id": "reaper",
+      "name": "Reaper",
+      "rarity": "Legendary",
+      "family": "Range",
+      "description": "Your lunge now deals 4 more damage and its range is extended +3. Red trails now emit from your eyes. Killing with your lunge resets its cooldown and empowers the next lunge with +12 damage.",
+      "prerequisites": [
+        "range",
+        "maestro"
+      ],
+      "special": false,
+      "sourceRow": 26
+    },
+    {
+      "id": "phantomstep",
+      "name": "Phantom Step",
+      "rarity": "Legendary",
+      "family": "Range",
+      "description": "Lunge becomes nearly instant, +3 Lunge damage, and decreased lunge cooldown.",
+      "prerequisites": [
+        "range",
+        "evade"
+      ],
+      "special": false,
+      "sourceRow": 27
+    },
+    {
+      "id": "eclipse",
+      "name": "Eclipse",
+      "rarity": "Divine",
+      "family": "Range",
+      "description": "Becomes your Special (8 second cooldown). Activates Reaper's kill effect.",
+      "prerequisites": [
+        "reaper"
+      ],
+      "special": true,
+      "sourceRow": 28
+    },
+    {
+      "id": "agility",
+      "name": "Agility",
+      "rarity": "Basic",
+      "family": "Agility",
+      "description": "Faster movement speed.",
+      "prerequisites": [],
+      "special": false,
+      "sourceRow": 30
+    },
+    {
+      "id": "fleetfoot",
+      "name": "Fleetfoot",
+      "rarity": "Advanced",
+      "family": "Agility",
+      "description": "Your dash goes further and has a shorter cooldown.",
+      "prerequisites": [
+        "agility"
+      ],
+      "special": false,
+      "sourceRow": 31
+    },
+    {
+      "id": "untouchable",
+      "name": "Untouchable",
+      "rarity": "Advanced",
+      "family": "Agility",
+      "description": "Dodging removes dash cooldown. Dodging is when you perfect time the dodge/lunge if you have the perk evade, like the one we already have for the dodge",
+      "prerequisites": [
+        "agility"
+      ],
+      "special": false,
+      "sourceRow": 32
+    },
+    {
+      "id": "haste",
+      "name": "Haste",
+      "rarity": "Advanced",
+      "family": "Agility",
+      "description": "Your attacks are now faster.",
+      "prerequisites": [
+        "agility"
+      ],
+      "special": false,
+      "sourceRow": 33
+    },
+    {
+      "id": "perfectdodge",
+      "name": "Perfect Dodge",
+      "rarity": "Legendary",
+      "family": "Agility",
+      "description": "Dodging an attack with the 1st half of your dash grants a shield for 4 seconds. While the shield is active, Perfect Dodge is disabled.",
+      "prerequisites": [
+        "agility",
+        "fleetfoot"
+      ],
+      "special": false,
+      "sourceRow": 34
+    },
+    {
+      "id": "shadowstep",
+      "name": "Shadowstep",
+      "rarity": "Legendary",
+      "family": "Agility",
+      "description": "Your dash is nearly instant and has a lower cooldown. Player fades in and out vfx wise while having this perk",
+      "prerequisites": [
+        "agility",
+        "fleetfoot"
+      ],
+      "special": false,
+      "sourceRow": 35
+    },
+    {
+      "id": "precision",
+      "name": "Precision",
+      "rarity": "Basic",
+      "family": "Precision",
+      "description": "You now have a 20% chance to deal a critical hit, dealing 20% more damage if successful.",
+      "prerequisites": [],
+      "special": false,
+      "sourceRow": 37
+    },
+    {
+      "id": "deadeye",
+      "name": "Deadeye",
+      "rarity": "Advanced",
+      "family": "Precision",
+      "description": "Adds 15% critical chance and 15% critical damage.",
+      "prerequisites": [
+        "precision"
+      ],
+      "special": false,
+      "sourceRow": 38
+    },
+    {
+      "id": "overload",
+      "name": "Overload",
+      "rarity": "Legendary",
+      "family": "Precision",
+      "description": "Critical attacks do a 5 damage AoE attack",
+      "prerequisites": [
+        "precision",
+        "deadeye"
+      ],
+      "special": false,
+      "sourceRow": 39
+    },
+    {
+      "id": "rhythm",
+      "name": "Rhythm",
+      "rarity": "Legendary",
+      "family": "Precision",
+      "description": "Every fourth hit gives 100% critical chance.",
+      "prerequisites": [
+        "precision",
+        "deadeye"
+      ],
+      "special": false,
+      "sourceRow": 40
+    },
+    {
+      "id": "assassin",
+      "name": "Assassin",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Attacking an enemy from behind now deals an extra 5 damage. This is indicated by a slash effect.",
+      "prerequisites": [
+        "power",
+        "agility"
+      ],
+      "special": false,
+      "sourceRow": 42
+    },
+    {
+      "id": "giantslayer",
+      "name": "Giantslayer",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Deal 1 extra damage for every 20 max health above 80 an enemy has (140 HP = +3 Damage). This is capped at 3 damage.",
+      "prerequisites": [
+        "power",
+        "vitality"
+      ],
+      "special": false,
+      "sourceRow": 43
+    },
+    {
+      "id": "dismantle",
+      "name": "Dismantle",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Your melee attacks now unleashes long-range slashes but deal 2 less damage.",
+      "prerequisites": [
+        "range",
+        "force"
+      ],
+      "special": false,
+      "sourceRow": 44
+    },
+    {
+      "id": "cleave",
+      "name": "Cleave",
+      "rarity": "Divine",
+      "family": "Hybrids",
+      "description": "Uses your special slot. Unleash a powerful long-ranged slash that deals your base damage +8.",
+      "prerequisites": [
+        "dismantle"
+      ],
+      "special": true,
+      "sourceRow": 45
+    },
+    {
+      "id": "chain",
+      "name": "Chain",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Your melee can now hit an additional nearby enemy with half the damage.",
+      "prerequisites": [
+        "range",
+        "power"
+      ],
+      "special": false,
+      "sourceRow": 46
+    },
+    {
+      "id": "cascade",
+      "name": "Cascade",
+      "rarity": "Divine",
+      "family": "Hybrids",
+      "description": "Your melee can now hit two additional nearby enemies with half the damage (with chain it was 2 enemies at the same time, with this it hits 3 enemies at a time). Multi-target attacks can now chain once at a quarter of the damage.",
+      "prerequisites": [
+        "chain"
+      ],
+      "special": false,
+      "sourceRow": 47
+    },
+    {
+      "id": "momentum",
+      "name": "Momentum",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Each dodge gives a stack of momentum, maximum 4. One stack gives +1 extra damage and +1 movement speed. Taking damage removes all stacks.",
+      "prerequisites": [
+        "agility",
+        "vitality"
+      ],
+      "special": false,
+      "sourceRow": 48
+    },
+    {
+      "id": "cyclone",
+      "name": "Cyclone",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Every 3rd attack is replaced by a circular AOE slash, along with +3 damage during it.",
+      "prerequisites": [
+        "power",
+        "force"
+      ],
+      "special": false,
+      "sourceRow": 49
+    },
+    {
+      "id": "bane",
+      "name": "Bane",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Executes enemies under 30% health when dealing critical damage. Effect is reduced to dealing +5 damage against bosses.",
+      "prerequisites": [
+        "vitality",
+        "precision"
+      ],
+      "special": false,
+      "sourceRow": 50
+    },
+    {
+      "id": "bundle",
+      "name": "Bundle",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Hitting 3+ enemies on a slam grants 100% crit rate.",
+      "prerequisites": [
+        "force",
+        "precision"
+      ],
+      "special": false,
+      "sourceRow": 51
+    },
+    {
+      "id": "thorns",
+      "name": "Thorns",
+      "rarity": "Legendary",
+      "family": "Hybrids",
+      "description": "Reflect triple the damage taken to the attacker and nearby enemies.",
+      "prerequisites": [
+        "vitality",
+        "force"
+      ],
+      "special": false,
+      "sourceRow": 52
+    }
+  ]
+}
