@@ -34,6 +34,7 @@ public sealed class GameplayHud : MonoBehaviour
     private Vector3 cameraOffset;
 
     internal int Health => health;
+    internal int MaxHealth => maxHealth;
 
     internal void SetWave(int current, int total)
     {
@@ -62,7 +63,18 @@ public sealed class GameplayHud : MonoBehaviour
         }
     }
 
-    internal void TakeDamage(int amount) => SetHealth(health - amount);
+    internal void TakeDamage(int amount,CombatEnemy attacker=null)
+    {
+        var state=RunUpgradeController.LocalState;
+        if(amount<=0 || health<=0 || RunUpgradeController.TryDefend(state,attacker))return;
+        var session=FindAnyObjectByType<CoopSession>();
+        if(session!=null && session.InMatch && session.IsHost)amount=session.ShareLocalUpgradeDamage(amount);
+        int taken=Mathf.Min(health,amount);SetHealth(health-amount);
+        if(state!=null){state.Runtime.Health=health;RunUpgradeController.TookDamage(state,taken,attacker);}
+    }
+    internal void ChangeMaxHealth(int amount,bool heal)
+    {maxHealth=Mathf.Max(1,maxHealth+amount);SetHealth(heal && health>0?health+Mathf.Max(0,amount):health);}
+
 
     internal void ApplyVitality(bool heal)
     {
@@ -73,6 +85,13 @@ public sealed class GameplayHud : MonoBehaviour
     internal void ShowPerfectDodge(Transform target)
     {
         dodgeTarget = target;
+        var session=FindAnyObjectByType<CoopSession>();
+        if((session==null || !session.InMatch || session.IsHost) && target!=null)
+        {
+            var movement=target.GetComponent<WasdBlockMovement>();
+            if(movement!=null && movement.TryGetDash(out _,out float age))
+                RunUpgradeController.NotifyDodge(RunUpgradeController.LocalState,Time.time-age,age,movement.DodgeWindowDuration);
+        }
         dodgeTime = Time.unscaledTime;
     }
 

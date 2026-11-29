@@ -80,10 +80,13 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
     private float areaStartedAt;
     private PlayerAreaWave areaWave;
 
-    internal float AttackCooldown => Mathf.Max(0f, attackCooldown);
-    internal float AreaRadius => Mathf.Max(0.1f, areaRadius);
-    internal float AreaDuration => Mathf.Max(0.1f, areaDuration);
-    internal float AreaCooldown => Mathf.Max(AreaDuration, areaCooldown);
+    internal float AttackCooldownFor(RunPerkState s)=>Mathf.Max(0f,attackCooldown)/RunUpgradeController.AttackSpeed(s);
+    internal float AreaDurationFor(RunPerkState s)=>Mathf.Max(.1f,areaDuration*RunUpgradeController.SlamDurationMultiplier(s));
+    internal float AreaCooldownFor(RunPerkState s)=>Mathf.Max(AreaDurationFor(s),areaCooldown*RunUpgradeController.SlamCooldownMultiplier(s));
+    internal float AttackCooldown => Mathf.Max(0f, attackCooldown)/RunUpgradeController.AttackSpeed(RunUpgradeController.LocalState);
+    internal float AreaRadius => Mathf.Max(0.1f, areaRadius+RunUpgradeController.SlamRadius(RunUpgradeController.LocalState));
+    internal float AreaDuration => Mathf.Max(0.1f, areaDuration*RunUpgradeController.SlamDurationMultiplier(RunUpgradeController.LocalState));
+    internal float AreaCooldown => Mathf.Max(AreaDuration, areaCooldown*RunUpgradeController.SlamCooldownMultiplier(RunUpgradeController.LocalState));
     internal uint AreaAttackSequence { get; private set; }
     internal Vector3 AreaAttackOrigin { get; private set; }
     internal float AreaAttackProgress => AreaAttackSequence == 0 ? 1f :
@@ -109,6 +112,10 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
 
     private void Update()
     {
+        var perks=RunUpgradeController.LocalState;
+        if(perks!=null && perks.Runtime.ResetLunge){perks.Runtime.ResetLunge=false;nextLungeAt=Time.time;}
+        animator.speed=movement.IsDashActive?1f/RunUpgradeController.DashTimeMultiplier(perks):strike>=0?RunUpgradeController.AttackSpeed(perks):1f;
+        if(RunUpgradeController.Stunned)return;
         if (lunging) { AdvanceLunge(); return; }
         bool pressed = PlayerBindings.Pressed(PlayerAction.PrimaryAttack);
         bool areaPressed = PlayerBindings.Pressed(PlayerAction.AreaAttack);
@@ -177,13 +184,20 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
         if (attackIndex < 0 || attackIndex >= StrikeCount)
             return false;
         perks = perks ?? RunUpgradeController.LocalState;
+        if(perks!=null){perks.Runtime.Position=position;perks.Runtime.Forward=forward;perks.Runtime.LastMeleeDamage=10+attackIndex;perks.Runtime.MeleeAttacks++;}
+        if(perks!=null && perks.Has("cyclone") && perks.Runtime.MeleeAttacks%Mathf.Max(1,RunUpgradeController.Buffs.cycloneEvery)==0)
+        {
+            bool any=false;UpgradeFx.Ring(position,RunUpgradeController.Buffs.cycloneRadius,Color.white);
+            var struck=new System.Collections.Generic.List<CombatEnemy>();var damages=new System.Collections.Generic.List<int>();
+            foreach(var e in Object.FindObjectsByType<CombatEnemy>())
+                if(IsInAttackArea(e,position,RunUpgradeController.Buffs.cycloneRadius,4f))
+                {int before=e.Health;if(UpgradeCombat.Hit(e,perks,UpgradeAttackKind.Special,10+attackIndex+RunUpgradeController.Buffs.cycloneDamage)){any=true;struck.Add(e);damages.Add(before-e.Health);}}
+            UpgradeCombat.CascadeArea(perks,struck.ToArray(),0,damages.ToArray());return any;
+        }
+        if(perks!=null && perks.Has("dismantle"))return UpgradeCombat.Slash(perks,position,forward,RunUpgradeController.Buffs.dismantleDistance,RunUpgradeController.Buffs.dismantleWidth,Mathf.Max(1,10+attackIndex-RunUpgradeController.Buffs.dismantleDamagePenalty),UpgradeAttackKind.Melee);
         var target = SelectMeleeTarget(position, forward, meleeRadius+RunUpgradeController.RangeBonus(perks), maxTargetHeightDifference);
-        if (target == null)
-            return false;
-        int previousHealth = target.Health;
-        using(UpgradeCombat.Begin(perks,UpgradeAttackKind.Melee)) target.ApplyMeleeStrike(attackIndex);
-        if (target.Health == previousHealth)
-            return false;
+        if(target==null)return false;
+        if(!UpgradeCombat.Strike(target,perks,UpgradeAttackKind.Melee,()=>target.ApplyMeleeStrike(attackIndex)))return false;
         CombatAudio.Hit(target.transform.position, attackIndex);
         return true;
     }
@@ -252,7 +266,8 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
     {
         if (progress * AreaDuration < 0.35f)
             CombatAudio.Shout(origin);
-        return PlayerAreaWave.Spawn(origin, AreaRadius, AreaDuration, areaDamage, maxTargetHeightDifference,
+        var stats=owner??RunUpgradeController.LocalState;
+        return PlayerAreaWave.Spawn(origin, Mathf.Max(.1f,areaRadius+RunUpgradeController.SlamRadius(stats)), Mathf.Max(.1f,areaDuration*RunUpgradeController.SlamDurationMultiplier(stats)), areaDamage, maxTargetHeightDifference,
             areaVfxMaterial != null ? areaVfxMaterial : movement.WindMaterial,
             applyDamage, progress, Mathf.Max(0.1f, areaVfxSpeed), owner ?? RunUpgradeController.LocalState);
     }

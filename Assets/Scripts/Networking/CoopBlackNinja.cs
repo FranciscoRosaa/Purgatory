@@ -3,11 +3,11 @@ using UnityEngine;
 
 internal sealed partial class CoopSession
 {
-    internal void ResolvePeersInBlackLane(LungeMan.AttackLane lane,int damage)
+    internal void ResolvePeersInBlackLane(LungeMan.AttackLane lane,int damage,CombatEnemy attacker=null)
     {
         if(!InMatch || !IsHost)return;
         foreach(var peer in peers.Values)
-            if(peer.Health>0 && lane.Contains(ToWorld(peer.Position)) && !TryRegisterPeerDodge(peer))peer.Health=Mathf.Max(0,peer.Health-damage);
+            if(peer.Health>0 && lane.Contains(ToWorld(peer.Position)) && !TryRegisterPeerDodge(peer))DamageUpgradePeer(peer,damage,attacker);
     }
     private static void WriteBlackNinja(ref DataStreamWriter writer,BlackNinja.State state)
     {

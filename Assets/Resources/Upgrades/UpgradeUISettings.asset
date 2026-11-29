@@ -28,7 +28,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: b0229ccade97c11478b4fbf124777611, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: survivor
     displayName: Survivor
     tier: Advanced
@@ -36,7 +36,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 99acf43ab23727b4b85e86e5b2d4ff9e, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: juggernaut
     displayName: Juggernaut
     tier: Legendary
@@ -44,7 +44,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 1888c3204faba41439709ed97bb33d98, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: sacrifice
     displayName: Sacrifice
     tier: Divine
@@ -52,7 +52,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 91a88fd998abfc945804b4aa4c99782f, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.84705883, g: 0.25490198, b: 0.5529412, a: 1}
   - id: power
     displayName: Power
     tier: Basic
@@ -68,7 +68,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: d9e5f540787bd9443ad9bbd25293706a, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: adrenaline
     displayName: Adrenaline
     tier: Advanced
@@ -76,7 +76,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: d833720de2d4b5c4197793ed7e758a7b, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: parry
     displayName: Parry
     tier: Legendary
@@ -84,7 +84,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: dc59f8d47f4ef0c48a423c8b9dcf1ec4, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: warcry
     displayName: War Cry
     tier: Legendary
@@ -92,7 +92,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: cd7c7e8ad0c5b0841b2e4eb4a59a2041, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: force
     displayName: Force
     tier: Basic
@@ -108,7 +108,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 6f3c6d1bed2a1f540b02926daa22219d, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: bruteforce
     displayName: Brute Force
     tier: Advanced
@@ -116,7 +116,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 7460dea2f8c21004fbce3089933f354e, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: blackhole
     displayName: Blackhole
     tier: Legendary
@@ -124,7 +124,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 5d929b1f4e3cd4a418b961097de18a20, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: cataclysm
     displayName: Cataclysm
     tier: Legendary
@@ -132,7 +132,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 00155768153713a459138ed36b5384b0, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: domino
     displayName: Domino
     tier: Legendary
@@ -140,7 +140,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 1d0632f1f8547f34d93378c99594f4b3, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: range
     displayName: Range
     tier: Basic
@@ -156,15 +156,15 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: df063cd75328a58499f5d0cb37b25a39, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: evade
     displayName: Evade
     tier: Advanced
     description: Lunge can now Dodge.
-    image: {fileID: 0}
+    image: {fileID: 2800000, guid: b35242ed9765afa40b1eddf10e26c521, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: reaper
     displayName: Reaper
     tier: Legendary
@@ -172,23 +172,23 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 8530a2525d04b58478fbd6f038c37369, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: phantomstep
     displayName: Phantom Step
     tier: Legendary
     description: Lunge becomes nearly instant, +3 Lunge damage, and decreased lunge cooldown.
-    image: {fileID: 0}
+    image: {fileID: 2800000, guid: 050bfc4e8130d014b902ef27b9b649eb, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: eclipse
     displayName: Eclipse
     tier: Divine
     description: Becomes your Special (8 second cooldown). Activates Reaper's kill effect.
-    image: {fileID: 0}
+    image: {fileID: 2800000, guid: ac96fb433d5260f4aa2aaa9bf8921b20, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.84705883, g: 0.25490198, b: 0.5529412, a: 1}
   - id: agility
     displayName: Agility
     tier: Basic
@@ -204,7 +204,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 9f3f168ec5d5bd9479637b539f32432a, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: untouchable
     displayName: Untouchable
     tier: Advanced
@@ -212,7 +212,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 070d94a359f7290429c9ab20e6723ddf, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: haste
     displayName: Haste
     tier: Advanced
@@ -220,7 +220,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: c9250626cc788bc43ab1bb06b3243586, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: perfectdodge
     displayName: Perfect Dodge
     tier: Legendary
@@ -228,7 +228,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 5a6e614303b20b641b94d1baab2c25fb, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: shadowstep
     displayName: Shadowstep
     tier: Legendary
@@ -236,7 +236,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: e1a46057583bb5d44904ac7871801ea6, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: precision
     displayName: Precision
     tier: Basic
@@ -252,7 +252,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: cc926990b1c1473499e05f44ad0ac2e9, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.34509805, g: 0.54509807, b: 0.7411765, a: 1}
   - id: overload
     displayName: Overload
     tier: Legendary
@@ -260,7 +260,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: bda00e2859a0558429c7e5fa109ae83e, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: rhythm
     displayName: Rhythm
     tier: Legendary
@@ -268,7 +268,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: f62790e7cccd26b48a3d1344dc4b0c53, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: assassin
     displayName: Assassin
     tier: Legendary
@@ -276,7 +276,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: fa86d3a32567e224a8eb44393194313c, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: giantslayer
     displayName: Giantslayer
     tier: Legendary
@@ -284,7 +284,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 6313a7aad5f4dbc4db1ac733b6b183af, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: dismantle
     displayName: Dismantle
     tier: Legendary
@@ -292,7 +292,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 23c4ab58cf5d2b640bc8219ac4f03d00, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: cleave
     displayName: Cleave
     tier: Divine
@@ -300,7 +300,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 6a5dfbb38286c3b49baf8f95a29cd261, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.84705883, g: 0.25490198, b: 0.5529412, a: 1}
   - id: chain
     displayName: Chain
     tier: Legendary
@@ -308,15 +308,15 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 06eb045dd4e0b744db5aae1d671e8fe0, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: cascade
     displayName: Cascade
     tier: Divine
     description: Your melee can now hit two additional nearby enemies with half the damage (with chain it was 2 enemies at the same time, with this it hits 3 enemies at a time). Multi-target attacks can now chain once at a quarter of the damage.
-    image: {fileID: 0}
+    image: {fileID: 2800000, guid: fee2641e3e620b24ab92b4ae3431ab26, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.84705883, g: 0.25490198, b: 0.5529412, a: 1}
   - id: momentum
     displayName: Momentum
     tier: Legendary
@@ -324,7 +324,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 61f1de88fc55f724e929bb448a8942ec, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: cyclone
     displayName: Cyclone
     tier: Legendary
@@ -332,7 +332,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 068c47a40d13a2141bf20708a3330b24, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: bane
     displayName: Bane
     tier: Legendary
@@ -340,7 +340,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 997f10c64ea648c489a8c8726604253a, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: bundle
     displayName: Bundle
     tier: Legendary
@@ -348,15 +348,15 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 24b346887d7df924bb5a1fb8462e9d83, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   - id: thorns
     displayName: Thorns
     tier: Legendary
     description: Reflect triple the damage taken to the attacker and nearby enemies.
-    image: {fileID: 0}
+    image: {fileID: 2800000, guid: 366240bb0e68ad645acfd48d2e1e30e1, type: 3}
     customDiamondColor: 0
     diamondColor: {r: 0.025, g: 0.05, b: 0.035, a: 0.97}
-    iconTint: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: {r: 0.9098039, g: 0.87058824, b: 0.25882354, a: 1}
   panel:
     background: {r: 0, g: 0, b: 0, a: 0.78039217}
     border: {r: 0, g: 0, b: 0, a: 0.78039217}

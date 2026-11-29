@@ -39,15 +39,21 @@ public sealed class WasdBlockMovement : MonoBehaviour
     private float attackSpeedMultiplier = 1f;
 
     internal bool UsesDashGrounding { get; private set; }
-    internal bool IsDodging => dashTimeLeft > 0f || dashedThisFrame || UsesDashGrounding;
+    internal bool IsDashActive => dashTimeLeft > 0f || dashedThisFrame || UsesDashGrounding;
+    internal bool IsDodging => IsDashActive || (GetComponent<PlayerMeleeCombo>()?.EvadeActive ?? false);
+    internal float DodgeWindowDuration=>GetComponent<PlayerMeleeCombo>() is PlayerMeleeCombo melee && melee.EvadeActive?melee.LungeDuration:DashDuration;
+    internal void ResetDashCooldown()=>nextDashTime=Time.time;
+
     internal Material WindMaterial => dashWindMaterial;
     internal Collider[] WalkableGround => walkableGround;
     internal BoxCollider MovementBoundary => movementBoundary;
     internal byte MeleeFlashSequence { get; private set; }
-    internal float DashReach => dashSpeed * dashDuration;
-    internal float DashDuration => dashDuration;
+    internal float BaseDashReach=>dashSpeed*dashDuration;
+    internal float BaseDashDuration=>dashDuration;
+    internal float DashReach => dashSpeed * dashDuration * RunUpgradeController.DashDistanceMultiplier(RunUpgradeController.LocalState);
+    internal float DashDuration => Mathf.Max(.02f,dashDuration * RunUpgradeController.DashTimeMultiplier(RunUpgradeController.LocalState));
     internal bool IsAttackSlowed => Time.time < attackSlowUntil;
-    internal float CurrentMoveSpeed => (speed + RunUpgradeController.SpeedBonus) * (IsAttackSlowed ? attackSpeedMultiplier : 1f);
+    internal float CurrentMoveSpeed => (speed + RunUpgradeController.SpeedBonus) * (IsAttackSlowed ? attackSpeedMultiplier : 1f) * (RunUpgradeController.Stunned?0f:1f);
 
     internal void SlowForAttack(float multiplier, float duration)
     {
@@ -120,6 +126,8 @@ public sealed class WasdBlockMovement : MonoBehaviour
 
     internal bool TryGetDash(out Vector3 origin, out float age)
     {
+        var melee=GetComponent<PlayerMeleeCombo>();
+        if(melee!=null && melee.EvadeActive){origin=melee.LungeOrigin;age=melee.LungeAge;return true;}
         origin = dashOrigin;
         age = Time.time - dashStartedAt;
         return dashTimeLeft > 0f || dashedThisFrame;
@@ -178,6 +186,9 @@ public sealed class WasdBlockMovement : MonoBehaviour
     private void Update()
     {
         dashedThisFrame = false;
+        var state=RunUpgradeController.LocalState;
+        if(state!=null && state.Runtime.ResetDash){state.Runtime.ResetDash=false;ResetDashCooldown();}
+        if(RunUpgradeController.Stunned)return;
         if (knockbackTimeLeft > 0f)
         {
             float before = knockbackTimeLeft / KnockbackDuration;
@@ -234,8 +245,8 @@ public sealed class WasdBlockMovement : MonoBehaviour
         dashDirection = direction;
         dashOrigin = transform.position;
         dashStartedAt = Time.time;
-        dashTimeLeft = dashDuration;
-        nextDashTime = Time.time + dashDuration + dashCooldown;
+        dashTimeLeft = DashDuration;
+        nextDashTime = Time.time + DashDuration + dashCooldown*RunUpgradeController.DashCooldownMultiplier(RunUpgradeController.LocalState);
         if (characterVisual != null)
             characterVisual.rotation = Quaternion.LookRotation(direction, Vector3.up);
         if (characterAnimator != null && characterAnimator.HasState(0, RollState))
@@ -249,7 +260,7 @@ public sealed class WasdBlockMovement : MonoBehaviour
         float elapsed = Mathf.Min(Time.deltaTime, dashTimeLeft);
         dashTimeLeft -= elapsed;
         dashedThisFrame = elapsed > 0f;
-        float distance = dashSpeed * elapsed;
+        float distance = DashReach * elapsed / DashDuration;
         // Check the ground along the dash, even when one frame covers a long distance.
         const float maxStep = 0.2f;
         int steps = Mathf.CeilToInt(distance / maxStep);

@@ -13,7 +13,7 @@ public static class PlayerBindings
         {"<Keyboard>/a","<Keyboard>/leftArrow"},{"<Keyboard>/d","<Keyboard>/rightArrow"},
         {"<Keyboard>/leftShift","<Keyboard>/rightShift"},{"<Mouse>/leftButton",""},{"<Mouse>/rightButton",""},{"<Keyboard>/f",""},{"<Mouse>/middleButton",""}};
     public static readonly string[] Labels={"Move forward","Move backward","Move left","Move right","Dodge / Dash","Primary attack (M1)","Area attack (M2)","Special","Lunge attack"};
-    public static bool Blocked=>KeybindSettingsPanel.IsOpen || Time.frameCount<=blockedUntil;
+    public static bool Blocked=>KeybindSettingsPanel.IsOpen || UpgradeChoicePanel.TestPreviewOpen || Time.frameCount<=blockedUntil;
     private static int blockedUntil=-1;
     public static void SuppressUntilReleaseFrame()=>blockedUntil=Time.frameCount+2;
     private static string Pref(PlayerAction action,int slot)=>Prefix+action+"."+slot;

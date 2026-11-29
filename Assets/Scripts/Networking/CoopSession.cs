@@ -433,15 +433,17 @@ internal sealed partial class CoopSession : MonoBehaviour
                 position = new Vector2(constrained.x, constrained.z);
             }
             peer.Position = position;
+            peer.Perks.Runtime.Position=PlayerSoundPosition(position);peer.Perks.Runtime.Health=peer.Health;
+            peer.Perks.Runtime.Forward=Quaternion.Euler(0f,float.IsFinite(yaw)?yaw:0f,0f)*Vector3.forward;
             if(lungeRequest>peer.LastLungeRequest){
                 peer.LastLungeRequest=lungeRequest;
                 if(peer.Health>0 && localMelee!=null && float.IsFinite(lungeYaw) && Mathf.Abs(lungeYaw)<=360f &&
-                    now+MeleePacketSlack>=peer.NextLungeAt && now>=peer.AreaStartedAt+localMelee.AreaDuration){
+                    !peer.Perks.Runtime.Stunned && now+MeleePacketSlack>=peer.NextLungeAt && now>=peer.AreaStartedAt+localMelee.AreaDurationFor(peer.Perks)){
                     peer.LungeSequence=lungeRequest;peer.LungeYaw=lungeYaw;peer.LungeStartedAt=now;
-                    peer.NextLungeAt=now+localMelee.LungeCooldown;peer.LungePrevious=ToWorld(position);peer.LungeHit=false;
+                    peer.NextLungeAt=now+localMelee.LungeCooldownFor(peer.Perks);peer.LungePrevious=ToWorld(position);peer.LungeHit=false;
                 }
             }
-            if(peer.Health>0 && peer.LungeSequence!=0 && localMelee!=null && !peer.LungeHit && now-peer.LungeStartedAt<=localMelee.LungeDuration+MeleePacketSlack){
+            if(peer.Health>0 && peer.LungeSequence!=0 && localMelee!=null && !peer.LungeHit && now-peer.LungeStartedAt<=localMelee.LungeDurationFor(peer.Perks)+MeleePacketSlack){
                 peer.LungeHit=localMelee.TryApplyLungeSegment(peer.LungePrevious,ToWorld(position),Quaternion.Euler(0f,peer.LungeYaw,0f)*Vector3.forward,peer.Perks);
                 peer.LungePrevious=ToWorld(position);
             }
@@ -454,9 +456,9 @@ internal sealed partial class CoopSession : MonoBehaviour
             if (meleeFlash != peer.MeleeFlash)
             {
                 // Validate the attack start independently of the different clip impact times.
-                peer.MeleeArmed = now + MeleePacketSlack >= peer.NextMelee;
+                peer.MeleeArmed = !peer.Perks.Runtime.Stunned && now + MeleePacketSlack >= peer.NextMelee;
                 if (peer.MeleeArmed)
-                    peer.NextMelee = now + (localMelee != null ? localMelee.AttackCooldown : PlayerMeleeCombo.DefaultAttackCooldown);
+                    peer.NextMelee = now + (localMelee != null ? localMelee.AttackCooldownFor(peer.Perks) : PlayerMeleeCombo.DefaultAttackCooldown);
             }
             if (melee > peer.LastMelee)
             {
@@ -464,7 +466,7 @@ internal sealed partial class CoopSession : MonoBehaviour
                 if (peer.MeleeArmed && impactFlash == meleeFlash)
                 {
                     peer.MeleeArmed = false;
-                    if (peer.Health > 0 && localMelee != null && now >= peer.AreaStartedAt + localMelee.AreaDuration &&
+                    if (peer.Health > 0 && localMelee != null && now >= peer.AreaStartedAt + localMelee.AreaDurationFor(peer.Perks) &&
                         strike < PlayerMeleeCombo.StrikeCount && Mathf.Abs(yaw) <= 360f &&
                         localMelee.ApplyMeleeAttack(ToWorld(position), Quaternion.Euler(0f, yaw, 0f) * Vector3.forward, strike, peer.Perks))
                         peer.MeleeHitAudio = NextMeleeAudio(peer.MeleeHitAudio, strike);
@@ -473,7 +475,7 @@ internal sealed partial class CoopSession : MonoBehaviour
             if (areaSequence > peer.LastAreaRequest)
             {
                 peer.LastAreaRequest = areaSequence;
-                if (peer.Health > 0 && localMelee != null && now + MeleePacketSlack >= peer.NextAreaAttack &&
+                if (peer.Health > 0 && localMelee != null && !peer.Perks.Runtime.Stunned && now + MeleePacketSlack >= peer.NextAreaAttack &&
                     Valid(areaOrigin) && (areaOrigin - position).sqrMagnitude <= 1f &&
                     now - peer.DashStartedAt >= WasdBlockMovement.PerfectDodgeWindow)
                 {
@@ -481,9 +483,9 @@ internal sealed partial class CoopSession : MonoBehaviour
                     peer.AreaStartedAt = now;
                     peer.AreaOrigin = ToWorld(areaOrigin);
                     peer.AreaOrigin.y = localBlock.position.y;
-                    peer.NextAreaAttack = now + localMelee.AreaCooldown;
+                    peer.NextAreaAttack = now + localMelee.AreaCooldownFor(peer.Perks);
                     peer.MeleeArmed = false;
-                    peer.NextMelee = Mathf.Max(peer.NextMelee, now + localMelee.AreaDuration);
+                    peer.NextMelee = Mathf.Max(peer.NextMelee, now + localMelee.AreaDurationFor(peer.Perks));
                     localMelee.SpawnAreaWave(peer.AreaOrigin, true, owner:peer.Perks);
                 }
             }
@@ -685,7 +687,7 @@ internal sealed partial class CoopSession : MonoBehaviour
     private void RecordPeerDash(Peer peer, byte age, Vector2 origin, Vector2 end, float now)
     {
         if (age == NoDash || localMovement == null || !Valid(origin)
-            || (end - origin).sqrMagnitude > Mathf.Pow(localMovement.DashReach + 0.25f, 2f))
+            || (end - origin).sqrMagnitude > Mathf.Pow(localMovement.BaseDashReach*RunUpgradeController.DashDistanceMultiplier(peer.Perks) + 0.25f, 2f))
             return;
 
         peer.DashStartedAt = now - age * 0.001f;
@@ -715,6 +717,8 @@ internal sealed partial class CoopSession : MonoBehaviour
 
     private static bool TimedDodge(Peer peer, PendingLungeHit hit)
     {
+        if(peer.Perks.Has("evade") && peer.LungeSequence!=0 && hit.Contact>=peer.LungeStartedAt &&
+            hit.Contact-peer.LungeStartedAt<=.1f && hit.Lane.Contains(ToWorld(peer.Position)))return true;
         float ageAtContact = hit.Contact - peer.DashStartedAt;
         return ageAtContact >= -RemoteDodgeGrace && ageAtContact <= WasdBlockMovement.PerfectDodgeWindow
             && hit.Lane.Intersects(peer.DashOrigin, peer.DashEnd);
@@ -731,9 +735,9 @@ internal sealed partial class CoopSession : MonoBehaviour
                 if (hit.Enemy != null && now < hit.Contact + RemoteDodgeGrace) continue;
                 peer.PendingLunges.RemoveAt(i);
                 if (hit.Enemy == null) continue;
-                if (hit.Dodged) peer.DodgeSequence++;
+                if (hit.Dodged) RegisterUpgradeDodge(peer);
                 else if (hit.Hit && peer.Health > 0)
-                    peer.Health = Mathf.Max(0, peer.Health - hit.Enemy.RollLungeDamage());
+                    DamageUpgradePeer(peer,hit.Enemy.RollLungeDamage(),hit.Enemy);
             }
         }
     }
@@ -762,7 +766,7 @@ internal sealed partial class CoopSession : MonoBehaviour
 
             peer.SprintHit++;
             peer.SprintPush = push;
-            peer.Health = Mathf.Max(0, peer.Health - GiantChargeAttack.SprintDamage);
+            DamageUpgradePeer(peer,GiantChargeAttack.SprintDamage,enemy);
             if (avatars.TryGetValue(peer.Id, out var avatar))
             {
                 avatar.SprintHit = peer.SprintHit;
@@ -786,11 +790,11 @@ internal sealed partial class CoopSession : MonoBehaviour
             var position = ToWorld(peer.Position);
             position.y = localBlock.position.y;
             if (enemy.IsInJumpSquare(position) && !TryRegisterPeerDodge(peer))
-                peer.Health = Mathf.Max(0, peer.Health - GiantChargeAttack.JumpDamage);
+                DamageUpgradePeer(peer,GiantChargeAttack.JumpDamage,enemy);
         }
     }
 
-    internal bool TryResolvePeerFireContact(Vector3 start, Vector3 end, float localFraction, out float fraction)
+    internal bool TryResolvePeerFireContact(Vector3 start, Vector3 end, float localFraction, out float fraction,CombatEnemy attacker=null)
     {
         fraction = localFraction;
         if (!InMatch || !IsHost || localBlock == null)
@@ -814,17 +818,19 @@ internal sealed partial class CoopSession : MonoBehaviour
         if (target == null)
             return false;
         if (!TryRegisterPeerDodge(target))
-            target.Health = Mathf.Max(0, target.Health - RedNinja.FireDamage);
+            DamageUpgradePeer(target,RedNinja.FireDamage,attacker);
         return true;
     }
 
     private bool TryRegisterPeerDodge(Peer peer)
     {
+        if(peer.Perks.Has("evade") && localMelee!=null && peer.LungeSequence!=0 && Time.time-peer.LungeStartedAt<=localMelee.LungeDurationFor(peer.Perks))
+        {RegisterUpgradeDodge(peer);return true;}
         float dashAge = Time.time - peer.DashStartedAt;
-        if (localMovement == null || dashAge < 0f || dashAge > localMovement.DashDuration)
+        if (localMovement == null || dashAge < 0f || dashAge > localMovement.BaseDashDuration*RunUpgradeController.DashTimeMultiplier(peer.Perks))
             return false;
 
-        peer.DodgeSequence++;
+        RegisterUpgradeDodge(peer);
         return true;
     }
 
@@ -950,10 +956,10 @@ internal sealed partial class CoopSession : MonoBehaviour
     private static Vector3 ReadVector(ref DataStreamReader reader) =>
         new Vector3(reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat());
 
-    private float LungeProgress(Peer peer)=>peer.LungeSequence==0 || localMelee==null?1f:Mathf.Clamp01((Time.time-peer.LungeStartedAt)/localMelee.LungeDuration);
+    private float LungeProgress(Peer peer)=>peer.LungeSequence==0 || localMelee==null?1f:Mathf.Clamp01((Time.time-peer.LungeStartedAt)/localMelee.LungeDurationFor(peer.Perks));
 
     private float AreaProgress(Peer peer) => peer.AreaSequence == 0 || localMelee == null ? 1f :
-        Mathf.Clamp01((Time.time - peer.AreaStartedAt) / localMelee.AreaDuration);
+        Mathf.Clamp01((Time.time - peer.AreaStartedAt) / localMelee.AreaDurationFor(peer.Perks));
 
     private void SetAvatar(byte id, Vector2 position, byte appearance, byte meleeFlash,
         uint areaSequence, Vector3 areaOrigin, float areaProgress, byte sprintHit, uint lungeSequence, float lungeYaw, float lungeProgress)

@@ -16,20 +16,21 @@ internal sealed partial class CoopSession
             var peer = pair.Value;
             if (round > 0) peer.Perks.OpenOffer(round);
             if (remaining <= 0f) peer.Perks.FinishOffer();
-            ApplyPeerUpgradeHealth(peer);
+            ApplyPeerUpgradeHealth(peer);RefreshPeerBuffs(peer,round,remaining);
         }
         if (Time.unscaledTime < nextUpgradeBroadcast) return;
         nextUpgradeBroadcast = Time.unscaledTime + .15f;
-        foreach (var pair in peers) SendUpgradeState(pair.Key, pair.Value.Perks);
+        foreach (var pair in peers){SendUpgradeState(pair.Key,pair.Value.Perks);SendUpgradeRuntime(pair.Key,pair.Value.Perks);}
     }
     private static void ApplyPeerUpgradeHealth(Peer peer)
     {
-        if(peer.Perks.Has("vitality") && !peer.VitalityApplied)
-        {
-            peer.VitalityApplied=true;
-            if(peer.Health>0)peer.Health=Mathf.Min(125,peer.Health+25);
-        }
+        int bonus=RunUpgradeController.HealthBonus(peer.Perks);
+        int delta=bonus-peer.Perks.Runtime.AppliedHealthBonus;
+        peer.Perks.Runtime.AppliedHealthBonus=bonus;
+        peer.Perks.Runtime.MaxHealth=GameplayHud.StartingHealth+bonus;
+        if(peer.Health>0)peer.Health=Mathf.Min(peer.Perks.Runtime.MaxHealth,peer.Health+Mathf.Max(0,delta));
     }
+
     internal bool TryAdvanceAfterUpgradeChoices()
     {
         if(!InMatch || !IsHost || waveDirector==null || waveDirector.UpgradeRemaining<=0f || RunUpgradeController.Local==null)return false;
@@ -79,6 +80,8 @@ internal sealed partial class CoopSession
     {
         if(reader.Length < 2 || reader.ReadByte() != UpgradeMessage) return;
         byte kind = reader.ReadByte();
+        if(kind==3){if(IsHost && started && reader.Length==6 && peers.TryGetValue(connection,out var caster)){float aim=reader.ReadFloat();if(!float.IsFinite(aim) || Mathf.Abs(aim)>360f)return;RefreshPeerBuffs(caster,0,0f);caster.Perks.Runtime.Forward=Quaternion.Euler(0f,aim,0f)*Vector3.forward;RunUpgradeController.ActivateSpecial(caster.Perks);}return;}
+        if(kind==4){ReceiveUpgradeRuntime(connection,reader);return;}
         if(IsHost)
         {
             if((kind != 0 && kind != 2) || reader.Length != 7 || !started || !peers.TryGetValue(connection,out var peer)) return;

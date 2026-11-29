@@ -91,3 +91,13 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: 9fa7b4141486c52498b38c41dd59ee6b, type: 3}
   - id: warcry
     texture: {fileID: 2800000, guid: cd7c7e8ad0c5b0841b2e4eb4a59a2041, type: 3}
+  - id: evade
+    texture: {fileID: 2800000, guid: b35242ed9765afa40b1eddf10e26c521, type: 3}
+  - id: phantomstep
+    texture: {fileID: 2800000, guid: 050bfc4e8130d014b902ef27b9b649eb, type: 3}
+  - id: eclipse
+    texture: {fileID: 2800000, guid: ac96fb433d5260f4aa2aaa9bf8921b20, type: 3}
+  - id: cascade
+    texture: {fileID: 2800000, guid: fee2641e3e620b24ab92b4ae3431ab26, type: 3}
+  - id: thorns
+    texture: {fileID: 2800000, guid: 366240bb0e68ad645acfd48d2e1e30e1, type: 3}

@@ -299,7 +299,7 @@ public sealed class GiantChargeAttack : CombatEnemy
                 if (player.IsDodging)
                     hud.ShowPerfectDodge(player.transform);
                 else
-                    hud.TakeDamage(JumpDamage);
+                    hud.TakeDamage(JumpDamage,this);
             }
             session?.ResolvePeersInGiantJump(this);
         }
@@ -383,7 +383,7 @@ public sealed class GiantChargeAttack : CombatEnemy
                 hud.ShowPerfectDodge(player.transform);
             else
             {
-                hud.TakeDamage(SprintDamage);
+                hud.TakeDamage(SprintDamage,this);
                 player.ApplySprintKnockback(push);
                 session?.RegisterLocalSprintHit();
             }
@@ -544,6 +544,7 @@ public sealed class GiantChargeAttack : CombatEnemy
         jumpEffects.Update();
     }
 
+    internal override bool UpgradeAttackWarning=>phase==Phase.Windup || phase==Phase.Charge || phase==Phase.Jump;
     internal override void ApplyMeleeStrike(int strike)
     {
         if (strike >= 0 && strike < PlayerMeleeCombo.StrikeCount)

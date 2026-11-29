@@ -7,6 +7,11 @@ using UnityEngine.EventSystems;
 public sealed class UpgradeChoicePanel : MonoBehaviour
 {
     private static UpgradeChoicePanel active;
+    private bool testingAllUpgrades;
+    private int testPage;
+    private Button previousTestPage,nextTestPage;
+    private Text testPageLabel;
+    public static bool TestPreviewOpen=>active!=null && active.testingAllUpgrades;
     [SerializeField] private UpgradeUISettings settings;
     public UpgradeUISettings Settings=>settings;
     private int appearanceRevision=-1;
@@ -119,12 +124,14 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         perkName.text=settings.NameFor(perk);tier.text=settings.TierFor(perk);description.text=settings.DescriptionFor(perk);
         SetIcon(detailIcon,settings.ImageFor(perk.id),settings.layout.largeIconSize);
         detailIcon.color=settings.panel.iconTint*settings.TintFor(perk.id);
+        selectButton.gameObject.SetActive(!testingAllUpgrades);
+        blockButton.gameObject.SetActive(!testingAllUpgrades);
         selectButton.interactable=CanAct;
         blockButton.interactable=CanAct && !state.BlockUsed;
         blockLabel.text=state.BlockUsed?settings.labels.blockUsed:settings.labels.block;
         selectLabel.text=pending?settings.labels.pending:state.Selected==perk.id?settings.labels.acquired:settings.labels.select;
     }
-    private bool CanAct=>windowOpen && !pending && state!=null && state.OfferOpen && state.Selected.Length==0 && Array.IndexOf(state.Choices,previewId)>=0;
+    private bool CanAct=>!testingAllUpgrades && windowOpen && !pending && state!=null && state.OfferOpen && state.Selected.Length==0 && Array.IndexOf(state.Choices,previewId)>=0;
     private void Browse(int index)
     {
         if(!windowOpen || pending || state==null || state.Selected.Length>0 || index>=state.Choices.Length)return;
@@ -138,12 +145,66 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         if(toastUntil>0f && Time.unscaledTime>=toastUntil){gameObject.SetActive(false);return;}
         if(!windowOpen || pending || state==null || state.Selected.Length>0 || KeybindSettingsPanel.IsOpen)return;
         var keyboard=Keyboard.current;if(keyboard==null)return;
+        if(testingAllUpgrades)
+        {
+            if(keyboard.leftArrowKey.wasPressedThisFrame)ChangeTestPage(-1);
+            if(keyboard.rightArrowKey.wasPressedThisFrame)ChangeTestPage(1);
+        }
         var keys=new[]{keyboard.digit1Key,keyboard.digit2Key,keyboard.digit3Key,keyboard.digit4Key,keyboard.digit5Key,keyboard.digit6Key};
         for(int i=0;i<keys.Length;i++)if(keys[i].wasPressedThisFrame){Browse(i);break;}
         if(keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)SelectPreview();
         else if(keyboard.backspaceKey.wasPressedThisFrame)BlockPreview();
     }
     private void OnDestroy(){if(active==this)active=null;}
+    internal void SetAllUpgradesTestPreview(bool enabled)
+    {
+        if(enabled)
+        {
+            testingAllUpgrades=true;testPage=0;
+            if(testPageLabel==null)
+            {
+                testPageLabel=Label(transform,"",new Vector2(.5f,1f),new Vector2(0f,-12f),new Vector2(500f,22f),15,TextAnchor.MiddleCenter);
+                previousTestPage=TestPageButton("PREVIOUS",-240f,()=>ChangeTestPage(-1));
+                nextTestPage=TestPageButton("NEXT",240f,()=>ChangeTestPage(1));
+            }
+            RefreshAppearance();ShowTestPage();
+        }
+        else
+        {
+            testingAllUpgrades=false;windowOpen=false;previewId="";state=null;toastUntil=0f;
+            if(testPageLabel!=null){testPageLabel.gameObject.SetActive(false);previousTestPage.gameObject.SetActive(false);nextTestPage.gameObject.SetActive(false);}
+            gameObject.SetActive(false);
+        }
+    }
+    private Button TestPageButton(string caption,float x,UnityEngine.Events.UnityAction callback)
+    {
+        var rect=Rect(caption,transform,new Vector2(.5f,1f),new Vector2(x,-65f),new Vector2(120f,34f));
+        rect.gameObject.AddComponent<Image>().color=new Color(.08f,.14f,.11f,.98f);
+        var button=rect.gameObject.AddComponent<Button>();NoNavigation(button);button.onClick.AddListener(callback);
+        Label(rect,caption,new Vector2(.5f,.5f),Vector2.zero,new Vector2(116f,32f),16,TextAnchor.MiddleCenter);
+        return button;
+    }
+    private void ChangeTestPage(int delta)
+    {
+        int last=Mathf.Max(0,(PerkCatalog.Current.perks.Length-1)/6);
+        int next=Mathf.Clamp(testPage+delta,0,last);
+        if(next==testPage)return;
+        testPage=next;ShowTestPage();
+    }
+    private void ShowTestPage()
+    {
+        var catalog=PerkCatalog.Current.perks;
+        int start=testPage*6,count=Mathf.Min(6,catalog.Length-start);
+        var ids=new string[count];for(int i=0;i<count;i++)ids[i]=catalog[start+i].id;
+        var preview=new RunPerkState();
+        preview.ApplyReplica(1u,0UL,"",1,"",ids,true);
+        previewId="";
+        Present(preview,float.PositiveInfinity,false);
+        testPageLabel.gameObject.SetActive(true);previousTestPage.gameObject.SetActive(true);nextTestPage.gameObject.SetActive(true);
+        testPageLabel.text="TEST PREVIEW  "+(testPage+1)+" / "+Mathf.CeilToInt(catalog.Length/6f)+"  -  "+catalog.Length+" upgrades";
+        previousTestPage.interactable=testPage>0;
+        nextTestPage.interactable=start+count<catalog.Length;
+    }
     private Vector2 Position(int index,int count)
     {
         float spacing=settings.layout.horizontalSpacing;

@@ -14,6 +14,8 @@ public sealed class PlayerAreaWave : MonoBehaviour
     private bool applyDamage;
     private bool damageFinished;
     private RunPerkState owner;
+    private readonly List<CombatEnemy> struck=new List<CombatEnemy>();
+    private readonly List<int> struckDamage=new List<int>();
 
     internal bool IsActive => Time.time < startedAt + duration;
 
@@ -32,6 +34,10 @@ public sealed class PlayerAreaWave : MonoBehaviour
         wave.vfxSpeed = Mathf.Max(0.1f, vfxSpeed);
         wave.startedAt = Time.time - Mathf.Clamp01(progress) * wave.duration;
         wave.candidates = applyDamage ? Object.FindObjectsByType<CombatEnemy>() : null;
+        if(applyDamage && owner!=null)
+        {
+            if(owner.Has("blackhole"))UpgradeFx.Vortex(origin,wave.radius,owner);
+        }
         wave.presentation = new AreaWavePresentation(root.transform, template);
         wave.Advance(Time.time);
         return wave;
@@ -58,10 +64,13 @@ public sealed class PlayerAreaWave : MonoBehaviour
                     !PlayerMeleeCombo.IsInAttackArea(enemy, transform.position, currentRadius, heightDifference))
                     continue;
                 hitEnemies.Add(enemy);
-                using(UpgradeCombat.Begin(owner,UpgradeAttackKind.Slam)) enemy.ApplyAreaStrike(damage);
-                EnemyUpgradeImpulse.Apply(enemy,transform.position,RunUpgradeController.Knockback(owner));
+                int before=enemy.Health;
+                bool bundleCrit=owner!=null && owner.Has("bundle") && struck.Count+1>=RunUpgradeController.Buffs.bundleTargets;
+                if(UpgradeCombat.Hit(enemy,owner,UpgradeAttackKind.Slam,damage,bundleCrit)){struck.Add(enemy);struckDamage.Add(before-enemy.Health);}
+                EnemyUpgradeImpulse.Apply(enemy,transform.position,RunUpgradeController.Knockback(owner),owner);
             }
             damageFinished = progress >= 1f;
+            if(damageFinished)UpgradeCombat.CascadeArea(owner,struck.ToArray(),damage,struckDamage.ToArray());
         }
     }
 

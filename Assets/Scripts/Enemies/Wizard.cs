@@ -242,7 +242,7 @@ public sealed class Wizard : CombatEnemy
         }
         float contact = player != null && hud != null && hud.Health > 0
             ? ContactFraction(orb.Position, end, player.transform.position) : float.PositiveInfinity;
-        if (session != null && session.TryResolveWizardOrbContact(orb.Position, end, contact, out float peerContact))
+        if (session != null && session.TryResolveWizardOrbContact(orb.Position, end, contact, out float peerContact,this))
         {
             orb.Position = Vector3.Lerp(orb.Position, end, peerContact);
             orb.Status = OrbStatus.Impact;
@@ -250,7 +250,7 @@ public sealed class Wizard : CombatEnemy
         else if (contact <= 1f)
         {
             if (player.IsDodging) hud.ShowPerfectDodge(player.transform);
-            else hud.TakeDamage(OrbDamage);
+            else hud.TakeDamage(OrbDamage,this);
             orb.Position = Vector3.Lerp(orb.Position, end, contact);
             orb.Status = OrbStatus.Impact;
         }
@@ -305,6 +305,7 @@ public sealed class Wizard : CombatEnemy
     }
 
     private void Change(Phase next, float now) { phase = next; phaseStarted = now; }
+    internal override bool UpgradeAttackWarning=>phase==Phase.Charge || phase==Phase.Attack;
     internal override void ApplyMeleeStrike(int strike)
     {
         if (strike >= 0 && strike < PlayerMeleeCombo.StrikeCount) ApplyAreaStrike(10 + strike);

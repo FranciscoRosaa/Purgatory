@@ -187,9 +187,9 @@ public sealed class BlackNinja : CombatEnemy
         {
             bool perfect=player.TryGetDash(out var start,out float age) && age<=WasdBlockMovement.PerfectDodgeWindow && lane.Intersects(start,player.transform.position);
             if(perfect)hud.ShowPerfectDodge(player.transform);
-            else if(!player.IsDodging && lane.Contains(player.transform.position))hud.TakeDamage(CurrentDamage);
+            else if(!player.IsDodging && lane.Contains(player.transform.position))hud.TakeDamage(CurrentDamage,this);
         }
-        session?.ResolvePeersInBlackLane(lane,CurrentDamage);
+        session?.ResolvePeersInBlackLane(lane,CurrentDamage,this);
     }
     private bool TryGround(Vector3 point,out Vector3 grounded)
     {
@@ -197,6 +197,7 @@ public sealed class BlackNinja : CombatEnemy
         if(!player.TryGetGroundHeight(point,out float y))return false;grounded.y=y;return true;
     }
     private void Change(Phase next,float now){phase=next;phaseStarted=now;}
+    internal override bool UpgradeAttackWarning=>phase==Phase.Windup || phase==Phase.Lunge;
     internal override void ApplyMeleeStrike(int value){if(value>=0 && value<PlayerMeleeCombo.StrikeCount)ApplyAreaStrike(10+value);}
     internal override void ApplyAreaStrike(int damage)
     {

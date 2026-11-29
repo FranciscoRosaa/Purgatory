@@ -396,9 +396,9 @@ public sealed class GiantKing : CombatEnemy
         if(player!=null && hud!=null && hud.Health>0 && Contains(player.transform.position,center,rotation,size))
         {
             if(player.IsDodging) hud.ShowPerfectDodge(player.transform);
-            else hud.TakeDamage(damage);
+            else hud.TakeDamage(damage,this);
         }
-        session?.ResolvePeersInKingBox(center,rotation,size,damage);
+        session?.ResolvePeersInKingBox(center,rotation,size,damage,this);
     }
     internal bool SprintContact(Vector3 start,Vector3 end,Vector3 point)
     {
@@ -414,7 +414,7 @@ public sealed class GiantKing : CombatEnemy
         {
             localSprintHit=true;
             if(player.IsDodging) hud.ShowPerfectDodge(player.transform);
-            else {hud.TakeDamage(SprintDamage);player.ApplySprintKnockback(direction);session?.RegisterLocalSprintHit();}
+            else {hud.TakeDamage(SprintDamage,this);player.ApplySprintKnockback(direction);session?.RegisterLocalSprintHit();}
         }
         session?.ResolvePeersInKingSprint(this,start,end,direction);
     }
@@ -479,6 +479,7 @@ public sealed class GiantKing : CombatEnemy
         feedback?.Update(transform.position,Health,HealthLimit,false);
         hitFlash.Update();
     }
+    internal override bool UpgradeAttackWarning=>phase==Phase.Entrance || phase==Phase.SprintWindup || phase==Phase.Sprint || phase==Phase.Jump || phase==Phase.Rocks;
     internal override void ApplyMeleeStrike(int strike)
     { if(strike>=0 && strike<PlayerMeleeCombo.StrikeCount) ApplyAreaStrike(10+strike); }
     internal override void ApplyAreaStrike(int damage)

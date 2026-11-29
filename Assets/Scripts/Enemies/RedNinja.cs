@@ -322,7 +322,7 @@ public sealed class RedNinja : CombatEnemy
                 relativeStart += playerTravel; // Sweep against the player's motion during the dash.
             localFraction = ContactFraction(relativeStart, end, feet);
         }
-        if (session != null && session.TryResolvePeerFireContact(firePosition, end, localFraction, out float peerFraction))
+        if (session != null && session.TryResolvePeerFireContact(firePosition, end, localFraction, out float peerFraction,this))
         {
             firePosition = Vector3.Lerp(firePosition, end, peerFraction);
             fire = FireStatus.Impact;
@@ -332,7 +332,7 @@ public sealed class RedNinja : CombatEnemy
             if (dodging)
                 hud.ShowPerfectDodge(player.transform);
             else
-                hud.TakeDamage(FireDamage);
+                hud.TakeDamage(FireDamage,this);
             firePosition = Vector3.Lerp(firePosition, end, localFraction);
             fire = FireStatus.Impact;
         }
@@ -375,6 +375,7 @@ public sealed class RedNinja : CombatEnemy
         phaseStarted = now;
     }
 
+    internal override bool UpgradeAttackWarning=>phase==Phase.Aim || phase==Phase.Shoot;
     internal override void ApplyMeleeStrike(int strike)
     {
         if (strike >= 0 && strike < PlayerMeleeCombo.StrikeCount)

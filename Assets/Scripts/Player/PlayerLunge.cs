@@ -13,8 +13,13 @@ public sealed partial class PlayerMeleeCombo
     private float lungeStartedAt, nextLungeAt;
     internal uint LungeSequence { get; private set; }
     internal Vector3 LungeDirection { get; private set; } = Vector3.forward;
-    internal float LungeDuration => Mathf.Max(.1f, lungeDuration);
-    internal float LungeCooldown => Mathf.Max(LungeDuration, lungeCooldown);
+    internal float LungeDurationFor(RunPerkState s)=>Mathf.Max(.03f,lungeDuration*RunUpgradeController.LungeTimeMultiplier(s));
+    internal float LungeCooldownFor(RunPerkState s)=>Mathf.Max(LungeDurationFor(s),lungeCooldown*RunUpgradeController.LungeCooldownMultiplier(s));
+    internal float LungeDuration => Mathf.Max(.03f, lungeDuration*RunUpgradeController.LungeTimeMultiplier(RunUpgradeController.LocalState));
+    internal bool EvadeActive=>lunging && RunUpgradeController.LocalState!=null && RunUpgradeController.LocalState.Has("evade");
+    internal Vector3 LungeOrigin {get;private set;}
+    internal float LungeAge=>Time.time-lungeStartedAt;
+    internal float LungeCooldown => Mathf.Max(LungeDuration, lungeCooldown*RunUpgradeController.LungeCooldownMultiplier(RunUpgradeController.LocalState));
     internal float LungeProgress => LungeSequence == 0 ? 1f : Mathf.Clamp01((Time.time-lungeStartedAt)/LungeDuration);
 
     private bool TryBeginLunge(float now)
@@ -25,6 +30,7 @@ public sealed partial class PlayerMeleeCombo
         presentation?.Clear();
         LungeDirection = Vector3.ProjectOnPlane(animator.transform.forward, Vector3.up).normalized;
         if (LungeDirection.sqrMagnitude < .01f) LungeDirection = Vector3.forward;
+        LungeOrigin=transform.position;
         lunging = true;
         lungeHit = false;
         lungeStartedAt = now;
@@ -40,9 +46,9 @@ public sealed partial class PlayerMeleeCombo
 
     private void AdvanceLunge()
     {
-        if ((hud != null && hud.Health <= 0) || movement.IsDodging) { EndLunge(); return; }
+        if ((hud != null && hud.Health <= 0) || movement.IsDashActive) { EndLunge(); return; }
         float elapsed = Mathf.Min(Time.deltaTime, Mathf.Max(0f,LungeDuration-(Time.time-lungeStartedAt-Time.deltaTime)));
-        float distance = Mathf.Max(0f,lungeDistance) * elapsed/LungeDuration;
+        float distance = Mathf.Max(0f,lungeDistance+RunUpgradeController.LungeDistanceBonus(RunUpgradeController.LocalState)) * elapsed/LungeDuration;
         int steps = Mathf.Max(1,Mathf.CeilToInt(distance/.15f));
         bool authoritative = session == null || !session.InMatch || session.IsHost;
         for(int i=0;i<steps;i++)
@@ -70,9 +76,9 @@ public sealed partial class PlayerMeleeCombo
             if(delta.sqrMagnitude<best){best=delta.sqrMagnitude;target=enemy;}
         }
         if(target==null)return false;
-        int health=target.Health;
-        using(UpgradeCombat.Begin(perks ?? RunUpgradeController.LocalState,UpgradeAttackKind.Lunge)) target.ApplyAreaStrike(Mathf.Max(0,lungeDamage));
-        if(target.Health>=health)return false;
+        var source=perks??RunUpgradeController.LocalState;
+        if(source!=null){source.Runtime.Position=from;source.Runtime.Forward=forward;}
+        if(!UpgradeCombat.Hit(target,source,UpgradeAttackKind.Lunge,Mathf.Max(0,lungeDamage)))return false;
         CombatAudio.Hit(target.transform.position,0);
         return true;
     }

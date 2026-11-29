@@ -240,7 +240,7 @@ public sealed class ArcaneEye : CombatEnemy
         if (player == null || hud == null || hud.Health <= 0) return;
         int damage = ResolveContact(0, player.transform.position, player.IsDodging, age, dt, out bool dodge);
         if (dodge) hud.ShowPerfectDodge(player.transform);
-        if (damage > 0) hud.TakeDamage(damage);
+        if (damage > 0) hud.TakeDamage(damage,this);
     }
 
     internal int ResolveContact(byte id, Vector3 feet, bool dodging, float age, float dt, out bool dodge)
@@ -296,6 +296,7 @@ public sealed class ArcaneEye : CombatEnemy
             Mathf.Abs(offset.z) <= FallWidth * 0.5f + 0.3f;
     }
 
+    internal override bool UpgradeAttackWarning=>phase==Phase.Warning || phase==Phase.Beam || phase==Phase.Falling;
     internal override void ApplyMeleeStrike(int strike)
     {
         if (strike >= 0 && strike < PlayerMeleeCombo.StrikeCount) ApplyAreaStrike(10 + strike);

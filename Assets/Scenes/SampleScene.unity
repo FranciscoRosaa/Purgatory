@@ -9450,6 +9450,7 @@ GameObject:
   - component: {fileID: 401941738}
   - component: {fileID: 401941737}
   - component: {fileID: 401941739}
+  - component: {fileID: 401941740}
   m_Layer: 0
   m_Name: Wave System
   m_TagString: Untagged
@@ -9637,10 +9638,110 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 707c56bd5fbf4384cb0fc28c1c2b8fd4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RunUpgradeController
-  agilitySpeedBonus: 1
-  meleeRangeBonus: 0.75
-  slamKnockback: 0.6
-  forceKnockbackBonus: 1
+  buffs:
+    vitalityHealth: 25
+    healthPackHealth: 25
+    survivorHeal: 10
+    juggernautHealth: 50
+    sacrificeHealth: 75
+    sacrificeShare: 0.5
+    powerDamage: 2
+    riposteDamage: 3
+    adrenalineDamage: 3
+    adrenalineHealthThreshold: 0.5
+    parryWindow: 0.45
+    parryCooldown: 8
+    warCryDamage: 4
+    warCryAllyPenalty: 1
+    warCryDuration: 6
+    warCryExhaustion: 1
+    warCryRadius: 10
+    warCryCooldown: 12
+    forceDamage: 2
+    shatterDamage: 3
+    bruteForceDamage: 2
+    blackholeDamage: 3
+    cataclysmDamage: 2
+    dominoDamage: 10
+    baseKnockback: 0.6
+    forceKnockback: 1
+    bruteForceKnockback: 1.5
+    shatterRadius: 2
+    blackholeRadius: 3
+    cataclysmRadius: 2
+    blackholeDuration: 1.2
+    blackholePullSpeed: 6
+    cataclysmWindupMultiplier: 1.5
+    cataclysmCooldownMultiplier: 1.5
+    dominoContactRadius: 0.8
+    dominoDazeDuration: 1.5
+    dominoDazeSpeed: 0.4
+    meleeRange: 0.75
+    maestroDistance: 2
+    reaperDistance: 3
+    rangeDamage: 2
+    maestroDamage: 2
+    reaperDamage: 4
+    reaperEmpoweredDamage: 12
+    phantomStepDamage: 3
+    maestroCooldownMultiplier: 0.8
+    phantomCooldownMultiplier: 0.6
+    phantomDurationMultiplier: 0.18
+    eclipseCooldown: 8
+    agilitySpeed: 1
+    fleetfootDistanceMultiplier: 1.35
+    hasteAttackSpeed: 1.25
+    fleetfootCooldownMultiplier: 0.75
+    shadowstepDurationMultiplier: 0.2
+    shadowstepCooldownMultiplier: 0.55
+    perfectDodgeShieldDuration: 4
+    precisionChance: 0.2
+    precisionBonus: 0.2
+    deadeyeChance: 0.15
+    deadeyeBonus: 0.15
+    overloadDamage: 5
+    overloadRadius: 3
+    rhythmHits: 4
+    assassinDamage: 5
+    giantslayerHealthBaseline: 80
+    giantslayerHealthStep: 20
+    giantslayerDamageCap: 3
+    dismantleDamagePenalty: 2
+    cleaveDamage: 8
+    dismantleDistance: 12
+    dismantleWidth: 1.5
+    cleaveDistance: 18
+    cleaveWidth: 3
+    cleaveCooldown: 8
+    chainRadius: 4
+    cycloneRadius: 4
+    chainDamageMultiplier: 0.5
+    cascadeSecondaryMultiplier: 0.25
+    momentumMaxStacks: 4
+    cycloneEvery: 3
+    momentumDamagePerStack: 1
+    cycloneDamage: 3
+    momentumSpeedPerStack: 1
+    baneExecuteThreshold: 0.3
+    baneBossDamage: 5
+    bundleTargets: 3
+    thornsMultiplier: 3
+    thornsRadius: 3
+--- !u!114 &401941740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401941736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b1d3868c0d24e31916d6f96896c579a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameCheats
+  startInSecondMapForTesting: 0
+  showAllUpgradesForTesting: 0
+  defeatCurrentWaveForTesting: 0
 --- !u!1 &403872214
 GameObject:
   m_ObjectHideFlags: 0
@@ -20480,7 +20581,6 @@ MonoBehaviour:
   - {fileID: 834118204}
   afterWave: 4
   fadeDuration: 0.8
-  startInSecondMapForTesting: 1
 --- !u!4 &948853623
 Transform:
   m_ObjectHideFlags: 0

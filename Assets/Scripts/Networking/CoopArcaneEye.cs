@@ -13,10 +13,10 @@ internal sealed partial class CoopSession
             feet.y = localBlock != null ? localBlock.position.y : enemy.transform.position.y;
             if (localMovement != null && localMovement.TryGetGroundHeight(feet, out float ground)) feet.y = ground;
             float dashAge = Time.time - peer.DashStartedAt;
-            bool dodging = localMovement != null && dashAge >= 0f && dashAge <= localMovement.DashDuration;
+            bool dodging = localMovement != null && dashAge >= 0f && dashAge <= localMovement.BaseDashDuration*RunUpgradeController.DashTimeMultiplier(peer.Perks) || peer.Perks.Has("evade") && localMelee!=null && peer.LungeSequence!=0 && Time.time-peer.LungeStartedAt<=localMelee.LungeDurationFor(peer.Perks);
             int damage = enemy.ResolveContact(peer.Id, feet, dodging, age, dt, out bool dodge);
-            if (dodge) peer.DodgeSequence++;
-            peer.Health = Mathf.Max(0, peer.Health - damage);
+            if (dodge) RegisterUpgradeDodge(peer);
+            DamageUpgradePeer(peer,damage,enemy);
         }
     }
 

@@ -235,7 +235,7 @@ public sealed class LungeMan : CombatEnemy
             if (perfect)
                 hud.ShowPerfectDodge(player.transform);
             else if (IsInLane(position))
-                hud.TakeDamage(RollLungeDamage());
+                hud.TakeDamage(RollLungeDamage(),this);
         }
         session?.DamagePeersInLane(this, now);
     }
@@ -311,6 +311,7 @@ public sealed class LungeMan : CombatEnemy
         return false;
     }
 
+    internal override bool UpgradeAttackWarning=>phase==Phase.Windup || phase==Phase.Lunge;
     internal override void ApplyMeleeStrike(int strike)
     {
         int baseDamage = strike switch
@@ -635,22 +636,7 @@ public abstract class CombatEnemy : MonoBehaviour
         return restored;
     }
 
-    protected static int RollPlayerDamage(int baseDamage, int health, out byte hit)
-    {
-        baseDamage += UpgradeCombat.Bonus;
-        float roll = Random.value;
-        if(UpgradeCombat.Source != null && UpgradeCombat.Source.Has("precision"))
-        {
-            bool crit=roll<.20f;
-            int dealt=Mathf.Min(health,Mathf.RoundToInt(baseDamage*(crit?1.20f:1f)));
-            hit=(byte)(Mathf.Min(dealt,63)|(crit?1<<6:0));
-            return dealt;
-        }
-        int critical = roll < 0.05f ? 2 : roll < 0.15f ? 1 : 0;
-        float multiplier = critical == 2 ? 1.44f : critical == 1 ? 1.16f : 1f;
-        int damage = Mathf.Min(health, Mathf.RoundToInt(baseDamage * multiplier));
-        // The combat snapshot stores six bits of damage and two bits of critical tier per hit.
-        hit = (byte)(Mathf.Min(damage, 63) | (critical << 6));
-        return damage;
-    }
+    internal virtual bool UpgradeAttackWarning=>false;
+    internal virtual Vector3 UpgradeFacing=>transform.forward;
+    protected int RollPlayerDamage(int baseDamage,int health,out byte hit)=>UpgradeCombat.Roll(this,baseDamage,health,out hit);
 }

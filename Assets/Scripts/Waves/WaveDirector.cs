@@ -171,6 +171,35 @@ public sealed class WaveDirector : MonoBehaviour
         RefreshHud();
     }
 
+    public void DefeatCurrentWaveForTesting()
+    {
+        if (!Application.isPlaying || (!Application.isEditor && !Debug.isDebugBuild)) return;
+        if (IsReplica)
+        {
+            Debug.LogWarning("Only the host can clear the current wave.", this);
+            return;
+        }
+        if (stage != WaveStage.Spawning && stage != WaveStage.Fighting) return;
+
+        // Pending contains only this wave's runtime spawn queue. Never edit wave definitions.
+        pending.Clear();
+        for (int i = spawned.Count - 1; i >= 0; i--)
+        {
+            var entry = spawned[i];
+            if (entry.WaveIndex != waveIndex) continue;
+            if (entry.Enemy != null)
+            {
+                // Removing test enemies bypasses invisibility, shields and boss entrance immunity.
+                entry.Enemy.gameObject.SetActive(false);
+                Destroy(entry.Enemy.gameObject);
+            }
+            spawned.RemoveAt(i);
+        }
+        // Use normal completion so upgrades and the map transition after wave 4 still run.
+        FinishWave(Time.time);
+        RefreshHud();
+    }
+
     [ContextMenu("Start waves (Play Mode)")]
     public void StartWaves()
     {

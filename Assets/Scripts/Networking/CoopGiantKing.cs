@@ -4,7 +4,7 @@ using UnityEngine;
 internal sealed partial class CoopSession
 {
     private const int GiantKingStateBytes = 79;
-    internal void ResolvePeersInKingBox(Vector3 center,Quaternion rotation,Vector2 size,int damage)
+    internal void ResolvePeersInKingBox(Vector3 center,Quaternion rotation,Vector2 size,int damage,CombatEnemy attacker=null)
     {
         if(!InMatch || !IsHost || localBlock==null) return;
         foreach(var peer in peers.Values)
@@ -12,7 +12,7 @@ internal sealed partial class CoopSession
             if(peer.Health<=0)continue;
             var point=ToWorld(peer.Position);point.y=localBlock.position.y;
             if(GiantKing.Contains(point,center,rotation,size) && !TryRegisterPeerDodge(peer))
-                peer.Health=Mathf.Max(0,peer.Health-damage);
+                DamageUpgradePeer(peer,damage,attacker);
         }
     }
     internal void ResolvePeersInKingSprint(GiantKing boss,Vector3 start,Vector3 end,Vector3 push)
@@ -25,7 +25,7 @@ internal sealed partial class CoopSession
             if(!boss.SprintContact(start,end,point) || !boss.MarkSprintPeer(peer.Id))continue;
             if(TryRegisterPeerDodge(peer))continue;
             peer.SprintHit++;peer.SprintPush=push;
-            peer.Health=Mathf.Max(0,peer.Health-boss.SprintDamage);
+            DamageUpgradePeer(peer,boss.SprintDamage,boss);
             if(avatars.TryGetValue(peer.Id,out var avatar)){avatar.SprintHit=peer.SprintHit;avatar.WhiteFlash.Pulse();}
         }
     }

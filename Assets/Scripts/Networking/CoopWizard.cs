@@ -3,7 +3,7 @@ using UnityEngine;
 
 internal sealed partial class CoopSession
 {
-    internal bool TryResolveWizardOrbContact(Vector3 start, Vector3 end, float localFraction, out float fraction)
+    internal bool TryResolveWizardOrbContact(Vector3 start, Vector3 end, float localFraction, out float fraction,CombatEnemy attacker=null)
     {
         fraction = localFraction;
         if (!InMatch || !IsHost || localBlock == null) return false;
@@ -20,7 +20,7 @@ internal sealed partial class CoopSession
             target = peer;
         }
         if (target == null) return false;
-        if (!TryRegisterPeerDodge(target)) target.Health = Mathf.Max(0, target.Health - Wizard.OrbDamage);
+        if (!TryRegisterPeerDodge(target)) DamageUpgradePeer(target,Wizard.OrbDamage,attacker);
         return true;
     }
     private static void WriteWizard(ref DataStreamWriter writer, Wizard.State state)

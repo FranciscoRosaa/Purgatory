@@ -43,6 +43,7 @@ public sealed class PerkCatalog
 /// <summary>Run-only upgrades. Acquisition history and the active special are separate.</summary>
 public sealed class RunPerkState
 {
+    internal UpgradeRuntime Runtime { get; } = new UpgradeRuntime();
     private readonly HashSet<string> owned = new HashSet<string>();
     private readonly HashSet<string> blocked = new HashSet<string>();
     public IReadOnlyCollection<string> Blocked => blocked;
@@ -79,7 +80,7 @@ public sealed class RunPerkState
         Selected = "";
         var pool = new List<string>();
         foreach (var perk in PerkCatalog.Current.perks)
-            if (perk.prerequisites.Length == 0 && Eligible(perk)) pool.Add(perk.id);
+            if (Eligible(perk)) pool.Add(perk.id);
         for (int i = pool.Count - 1; i > 0; i--)
         {
             int j = UnityEngine.Random.Range(0, i + 1);
@@ -94,7 +95,11 @@ public sealed class RunPerkState
         var definition = PerkCatalog.Current.Find(id);
         if (definition == null || !Eligible(definition)) return false;
         owned.Add(id);
-        if (definition.special) ActiveSpecial = id;
+        if (definition.special)
+        {
+            ActiveSpecial = id;Runtime.ParryUntil=0f;
+            Runtime.WarCryUntil=0f;Runtime.ExhaustPending=false;
+        }
         Selected = id;
         Revision++;
         Acquired?.Invoke(definition);
@@ -150,6 +155,7 @@ public sealed class RunPerkState
         for (int i = 0; i < PerkCatalog.Current.perks.Length; i++)
             if ((mask & (1UL << i)) != 0) owned.Add(PerkCatalog.Current.perks[i].id);
         Revision = revision;
+        if(ActiveSpecial!=special){Runtime.ParryUntil=0f;Runtime.WarCryUntil=0f;Runtime.ExhaustPending=false;}
         ActiveSpecial = special;
         OfferRound = round;
         Selected = selected;
