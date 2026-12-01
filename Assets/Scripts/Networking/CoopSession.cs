@@ -266,7 +266,8 @@ internal sealed partial class CoopSession : MonoBehaviour
         if (!driver.IsCreated)
             return;
 #if ENABLE_INPUT_SYSTEM
-        if (started && !PlayerBindings.Blocked && UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+        if (started && gameplayHud != null && gameplayHud.Health > 0 && !PlayerBindings.Blocked &&
+            UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
         {
             Stop();
             return;

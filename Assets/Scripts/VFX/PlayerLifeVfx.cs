@@ -26,6 +26,7 @@ internal sealed class PlayerLifeVfx
     {
         origin = player;
         body = visual.GetComponentsInChildren<Renderer>(true);
+        ShowBody(true);
         var obj = new GameObject("Player life particles");
         obj.transform.SetParent(player, false);
         particles = obj.AddComponent<ParticleSystem>();
