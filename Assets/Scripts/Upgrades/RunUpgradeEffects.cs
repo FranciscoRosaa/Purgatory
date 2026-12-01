@@ -94,17 +94,27 @@ public sealed partial class RunUpgradeController
         var r=s.Runtime;var b=Buffs;
         switch(s.ActiveSpecial)
         {
-            case "parry":r.ParryUntil=Time.time+b.parryWindow;r.SpecialReadyAt=Time.time+b.parryCooldown;UpgradeFx.Ring(r.Position,1.5f,Color.cyan);break;
+            case "parry":
+                r.ParryUntil=Time.time+b.parryWindow;r.SpecialReadyAt=Time.time+b.parryCooldown;
+                UpgradeFx.Ring(r.Position,1.5f,Color.cyan);
+                CombatAudio.MagicCharge(r.Position);
+                break;
             case "warcry":
                 r.SpecialReadyAt=Time.time+b.warCryCooldown;
                 var allies=new List<RunPerkState>();
                 if(Local!=null && Local.session!=null)Local.session.UpgradeAlliesInRange(s,b.warCryRadius,allies);
                 int bonus=Mathf.Max(0,b.warCryDamage-allies.Count*b.warCryAllyPenalty);
                 ApplyWarCry(s,bonus,s);foreach(var ally in allies)ApplyWarCry(ally,bonus,s);
-                UpgradeFx.Ring(r.Position,b.warCryRadius,new Color(1f,.55f,.1f));break;
-            case "eclipse":r.SpecialReadyAt=Time.time+b.eclipseCooldown;EmpowerLunge(s);UpgradeFx.Ring(r.Position,2f,Color.red);break;
+                UpgradeFx.Ring(r.Position,b.warCryRadius,new Color(1f,.55f,.1f));
+                CombatAudio.AreaAttack(r.Position);
+                break;
+            case "eclipse":
+                r.SpecialReadyAt=Time.time+b.eclipseCooldown;EmpowerLunge(s);UpgradeFx.Ring(r.Position,2f,Color.red);
+                CombatAudio.MagicCast(r.Position);
+                break;
             case "cleave":
                 r.SpecialReadyAt=Time.time+b.cleaveCooldown;
+                CombatAudio.PlayerLunge(r.Position);
                 UpgradeCombat.Slash(s,r.Position,r.Forward,b.cleaveDistance,b.cleaveWidth,r.LastMeleeDamage+b.cleaveDamage,UpgradeAttackKind.Special);break;
             default:return false;
         }
@@ -130,6 +140,7 @@ public sealed partial class RunUpgradeController
         {
             s.Runtime.ParryUntil=0f;s.Runtime.SpecialReadyAt=Time.time;
             if(attacker!=null)UpgradeCombat.RawHit(attacker,s.Runtime.LastMeleeDamage+GeneralDamage(s));
+            CombatAudio.ParryImpact(s.Runtime.Position);
             UpgradeFx.Ring(s.Runtime.Position,2f,Color.cyan);return true;
         }
         return false;

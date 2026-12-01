@@ -8,12 +8,11 @@ using UnityEngine.Playables;
 public sealed class GiantKing : CombatEnemy
 {
     [Header("Boss")]
-    [SerializeField] private string displayName = "GIGANTE REI";
+    [SerializeField] private string displayName = "GIANT KING";
     [SerializeField, Min(1)] private int maxHealth = 1200;
-    [SerializeField, Min(0f)] private float chaseSpeed = 2.1f;
+    [SerializeField, Min(0f)] private float chaseSpeed = 4.8f;
     [SerializeField, Min(.1f)] private float stopDistance = 2.8f;
     [SerializeField, Min(.1f)] private float skillRange = 24f;
-    [SerializeField, Min(0f)] private float skillCooldown = 2.8f;
     [Header("Model and animation")]
     [SerializeField] private Transform visual;
     [SerializeField] private Animator animator;
@@ -26,11 +25,11 @@ public sealed class GiantKing : CombatEnemy
     private float entranceDodgeCueDuration = .3f;
     [SerializeField, Min(1f)] private float safeEdgeWidth = 4.5f;
     [SerializeField, Min(0)] private int entranceDamage = 25;
-    [Header("Sprint - same windup and effects as the Giant")]
+    [Header("Sprint")]
     [SerializeField, Min(.1f)] private float sprintWindup = 1.2f;
-    [SerializeField, Min(.1f)] private float sprintDuration = 3f;
-    [SerializeField, Min(.1f)] private float sprintDistance = 10f;
-    [SerializeField, Min(.1f)] private float rageSprintDistance = 20f;
+    [SerializeField, Min(.1f)] private float sprintDuration = 1.2f;
+    [SerializeField, Min(.1f)] private float sprintDistance = 17f;
+    [SerializeField, Min(.1f)] private float rageSprintDistance = 25f;
     [SerializeField, Min(.1f)] private float contactRadius = 1.65f;
     [SerializeField, Min(0)] private int sprintDamage = 12;
     [Header("Jump")]
@@ -54,10 +53,11 @@ public sealed class GiantKing : CombatEnemy
     [SerializeField, Range(.05f,.95f)] private float rageHealthFraction = .5f;
     [SerializeField, Min(.2f)] private float rageDuration = 2.2f;
     [SerializeField, Min(1f)] private float rageDamageMultiplier = 1.5f;
-    [SerializeField, Range(.2f,1f)] private float rageCooldownMultiplier = .7f;
     [SerializeField, Range(.2f,1f)] private float rageWarningMultiplier = .8f;
     [SerializeField] private Collider[] walkableGround;
     [SerializeField] private BoxCollider movementBoundary;
+    internal const float RageRoarTime = 0.42f;
+    internal const float RageWaveRadius = 9f;
 
     internal enum Phase : byte { Entrance, Chase, SprintWindup, Sprint, Jump, Rocks, Recovery, Enrage, Dead }
     internal struct State
@@ -83,11 +83,13 @@ public sealed class GiantKing : CombatEnemy
     private CoopSession session;
     private Phase phase;
     private bool enraged, hasRemote, impacted, localSprintHit;
-    private float phaseStarted, nextSkillAt, recoveryUntil, hazardStarted = float.NegativeInfinity;
-    private int skill, jumpNumber;
+    private float phaseStarted, hazardStarted = float.NegativeInfinity;
+    private int jumpNumber;
     private Vector3 direction, target, origin, visualRest, hipsRest;
-    private Transform hips, leftFoot, rightFoot, chest, head;
+    private Transform hips, leftFoot, rightFoot, leftToes, rightToes, chest;
     private uint attackSequence, hazardSeed, impactSequence, shownImpact;
+    private uint heardWindup, heardJump;
+    private int sprintSoundStep = -1;
     private uint hitSequence, shownHits;
     private ulong hitHistory;
     private State remote;
@@ -105,6 +107,7 @@ public sealed class GiantKing : CombatEnemy
     private CharacterWhiteFlash hitFlash;
     private Renderer[] modelRenderers;
     private bool[] modelRendererDefaults;
+    private bool roarPresented, musicStarted, victoryPresented;
 
     internal override int Health { get; private protected set; }
     internal override int HealthLimit => Mathf.Max(1,maxHealth);
@@ -158,18 +161,19 @@ public sealed class GiantKing : CombatEnemy
         }
         if(visual==null || animator==null || !animator.isHuman || idleAnimation==null ||
             walkAnimation==null || chargeAnimation==null || jumpAnimation==null || effectMaterial==null)
-        { Debug.LogError("Gigante Rei: missing humanoid model, animations or VFX material.",this); enabled=false; return; }
+        { Debug.LogError("Giant King: missing humanoid model, animations or VFX material.",this); enabled=false; return; }
         animator.applyRootMotion=false;
         animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
         hips=animator.GetBoneTransform(HumanBodyBones.Hips);
-        head=animator.GetBoneTransform(HumanBodyBones.Head);
         chest=animator.GetBoneTransform(HumanBodyBones.Chest);
         leftFoot=animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         rightFoot=animator.GetBoneTransform(HumanBodyBones.RightFoot);
+        leftToes=animator.GetBoneTransform(HumanBodyBones.LeftToes);
+        rightToes=animator.GetBoneTransform(HumanBodyBones.RightToes);
         visualRest=visual.localPosition;
         if(hips!=null) hipsRest=hips.localPosition;
         clips=new[]{idleAnimation,walkAnimation,chargeAnimation,jumpAnimation,rockAnimation??jumpAnimation,rageAnimation??idleAnimation};
-        graph=PlayableGraph.Create("Gigante Rei poses");
+        graph=PlayableGraph.Create("Giant King poses");
         graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
         mixer=AnimationMixerPlayable.Create(graph,clips.Length);
         poses=new AnimationClipPlayable[clips.Length];
@@ -179,11 +183,11 @@ public sealed class GiantKing : CombatEnemy
             poses[i].SetApplyFootIK(false);
             graph.Connect(poses[i],0,mixer,i);
         }
-        var output=AnimationPlayableOutput.Create(graph,"Gigante Rei",animator);
+        var output=AnimationPlayableOutput.Create(graph,"Giant King",animator);
         output.SetSourcePlayable(mixer); graph.Play();
         chargeVfx=new GiantChargeVfx(transform,effectMaterial,2.7f);
-        jumpVfx=new GiantJumpVfx(transform,effectMaterial);
-        vfx=new GiantKingVfx(transform,effectMaterial);
+        jumpVfx=new GiantJumpVfx(transform,effectMaterial, boss: true);
+        vfx=new GiantKingVfx(transform,effectMaterial,modelRenderers);
         hitFlash=new CharacterWhiteFlash(visual);
         if(hud!=null)
         {
@@ -224,7 +228,7 @@ public sealed class GiantKing : CombatEnemy
                 {
                     Arena(out var c,out var r,out var s);
                     HitBox(c,r,s,Damage(entranceDamage)); impactSequence++;
-                    Recover(now,.9f);
+                    ChangePhase(Phase.Chase,now);
                 }
                 break;
             case Phase.Chase:
@@ -232,11 +236,11 @@ public sealed class GiantKing : CombatEnemy
                 Face(point);
                 float distance=Flat(point-transform.position).magnitude;
                 if(distance>stopDistance) Move(direction*Mathf.Max(0f,chaseSpeed)*Mathf.Max(0f,delta));
-                if(now>=nextSkillAt && distance<=skillRange)
+                if(distance<=skillRange)
                 {
                     target=point; origin=transform.position; attackSequence++;
-                    int chosen=skill++%3;
-                    if(chosen==0) { sprintPeers.Clear(); localSprintHit=false; ChangePhase(Phase.SprintWindup,now); CombatAudio.GiantWindup(transform.position); }
+                    int chosen=UnityEngine.Random.Range(0,3);
+                    if(chosen==0) { sprintPeers.Clear(); localSprintHit=false; ChangePhase(Phase.SprintWindup,now); }
                     else if(chosen==1) BeginJump(now,0);
                     else BeginRocks(now);
                 }
@@ -250,7 +254,7 @@ public sealed class GiantKing : CombatEnemy
                 float duration=Mathf.Max(.1f,sprintDuration);
                 float step=Mathf.Min(Mathf.Max(0f,delta),Mathf.Max(0f,duration-(age-delta)));
                 bool moved=Move(direction*(SprintDistance/duration)*step,true);
-                if(!moved || age>=duration) Recover(now,.65f);
+                if(!moved || age>=duration) ChangePhase(Phase.Chase,now);
                 break;
             case Phase.Jump:
                 float flight=Mathf.InverseLerp(jumpTakeoff,Mathf.Max(jumpTakeoff+.05f,jumpLanding),age);
@@ -263,7 +267,7 @@ public sealed class GiantKing : CombatEnemy
                 if(age>=JumpDuration)
                 {
                     if(enraged && jumpNumber+1<rageJumpCount) { attackSequence++; BeginJump(now,jumpNumber+1); }
-                    else Recover(now,.65f);
+                    else ChangePhase(Phase.Chase,now);
                 }
                 break;
             case Phase.Rocks:
@@ -271,21 +275,20 @@ public sealed class GiantKing : CombatEnemy
                     foreach(var p in pillars)
                         if(!p.Resolved && now-hazardStarted>=p.ImpactAt)
                         { p.Resolved=true; HitBox(p.Position,Quaternion.identity,Vector2.one*pillarSquareSize,Damage(pillarDamage)); }
-                if(age>=RockDuration) {pillars=null;Recover(now,.65f);}
+                if(age>=RockDuration) {pillars=null;ChangePhase(Phase.Chase,now);}
                 break;
             case Phase.Recovery:
-                if(now>=recoveryUntil) ChangePhase(Phase.Chase,now);
+                ChangePhase(Phase.Chase,now);
                 break;
             case Phase.Enrage:
-                if(age>=Mathf.Max(.2f,rageDuration)) { ChangePhase(Phase.Chase,now); nextSkillAt=now+.25f; }
+                if (!impacted && age >= RageRoarTime)
+                {
+                    impacted = true;
+                    ReleaseRageWave();
+                }
+                if(age>=Mathf.Max(RageRoarTime,rageDuration)) ChangePhase(Phase.Chase,now);
                 break;
         }
-    }
-    private void Recover(float now,float duration)
-    {
-        ChangePhase(Phase.Recovery,now);
-        recoveryUntil=now+duration;
-        nextSkillAt=recoveryUntil+Mathf.Max(0f,skillCooldown)*(enraged?rageCooldownMultiplier:1f);
     }
     private bool FindTarget(out Vector3 point)
     {
@@ -323,7 +326,6 @@ public sealed class GiantKing : CombatEnemy
         target=Clamp(origin+direction*Mathf.Min(jumpRange,Flat(point-origin).magnitude),2f);
         if(Ground(target,out float y)) target.y=y; else target=origin;
         ChangePhase(Phase.Jump,now);
-        CombatAudio.GiantJump(transform.position);
     }
     private void BeginRocks(float now)
     {
@@ -342,20 +344,25 @@ public sealed class GiantKing : CombatEnemy
         pillars=new List<Pillar>(count);
         for(int i=0;i<count;i++)
         {
-            Vector3 candidate=origin;
+            Vector3 candidate = target;
+            bool placed = false;
             for(int attempt=0;attempt<32;attempt++)
             {
                 float angle=(float)random.NextDouble()*Mathf.PI*2f;
-                float radius=Mathf.Sqrt((float)random.NextDouble())*Mathf.Max(1f,pillarRadius);
-                // Some warnings aim near the target; the rest surround the King.
-                var center=i%3==0?target:origin;
+                bool nearTarget = i < Mathf.CeilToInt(count * 0.85f);
+                float radius = i == 0 && attempt == 0 ? 0f :
+                    Mathf.Sqrt((float)random.NextDouble()) * Mathf.Max(1f, pillarRadius) *
+                    (nearTarget ? Mathf.Lerp(0.52f, 0.90f, attempt / 31f) : 1f);
+                var center = nearTarget ? target : origin;
                 candidate=Clamp(center+new Vector3(Mathf.Sin(angle),0f,Mathf.Cos(angle))*radius,pillarSquareSize*.6f);
-                if(Ground(candidate,out float y)) candidate.y=y;
+                if (!Ground(candidate, out float y)) continue;
+                candidate.y=y;
                 bool overlap=false;
                 foreach(var p in pillars) if(Flat(p.Position-candidate).sqrMagnitude<pillarSquareSize*pillarSquareSize*1.1f) {overlap=true;break;}
-                if(!overlap) break;
+                if (!overlap) { placed = true; break; }
             }
-            pillars.Add(new Pillar{Position=candidate,WarningAt=i*PillarStagger,ImpactAt=i*PillarStagger+PillarWarning});
+            if (placed)
+                pillars.Add(new Pillar{Position=candidate,WarningAt=i*PillarStagger,ImpactAt=i*PillarStagger+PillarWarning});
         }
     }
     private Vector3 Clamp(Vector3 point,float inset)
@@ -408,6 +415,28 @@ public sealed class GiantKing : CombatEnemy
         return Mathf.Abs(point.y-closest.y)<=3f && Flat(point-closest).sqrMagnitude<=contactRadius*contactRadius;
     }
     internal bool MarkSprintPeer(byte id) => sprintPeers.Add(id);
+    internal static bool RageWaveHits(Vector3 center, Vector3 position) =>
+        Mathf.Abs(position.y - center.y) < 3f && Flat(position - center).sqrMagnitude <= RageWaveRadius * RageWaveRadius;
+
+    internal static Vector3 RagePushDirection(Vector3 center, Vector3 position, Vector3 fallback)
+    {
+        Vector3 offset = Flat(position - center);
+        return offset.sqrMagnitude > 0.001f ? offset.normalized : fallback;
+    }
+
+    private void ReleaseRageWave()
+    {
+        Vector3 center = transform.position;
+        if (player != null && hud != null && hud.Health > 0 && RageWaveHits(center, player.transform.position))
+        {
+            player.ApplySprintKnockback(RagePushDirection(center, player.transform.position, transform.forward));
+            session?.RegisterLocalSprintHit();
+        }
+        session?.PushPeersFromKing(center, transform.forward);
+        foreach (var enemy in FindObjectsByType<CombatEnemy>())
+            if (enemy != this && enemy.Health > 0 && RageWaveHits(center, enemy.transform.position))
+                EnemyUpgradeImpulse.Apply(enemy, center, 2.6f);
+    }
     private void CheckSprint(Vector3 start,Vector3 end)
     {
         if(!localSprintHit && player!=null && hud!=null && hud.Health>0 && SprintContact(start,end,player.transform.position))
@@ -428,7 +457,22 @@ public sealed class GiantKing : CombatEnemy
         PresentHits();
         visual.gameObject.SetActive(!dead);
         SetModelVisible(!dead && phase!=Phase.Entrance);
-        if(dead) {vfx.Reset();chargeVfx.Reset();jumpVfx.Reset();return;}
+        if (dead)
+        {
+            if (musicStarted && !victoryPresented)
+            {
+                victoryPresented = true;
+                MenuAudio.EndBossFight(this, true);
+            }
+            vfx.Reset();chargeVfx.Reset();jumpVfx.Reset();return;
+        }
+        if (!musicStarted && (!IsReplica || hasRemote))
+        {
+            musicStarted = true;
+            MenuAudio.BeginBossFight(this);
+            if (phase == Phase.Entrance && elapsed < 0.4f)
+                CombatAudio.KingEntrance(transform.position);
+        }
         int pose=phase==Phase.Chase?1:phase==Phase.Sprint || phase==Phase.SprintWindup?2:
             phase==Phase.Jump || phase==Phase.Entrance?3:phase==Phase.Rocks?4:phase==Phase.Enrage?5:0;
         for(int i=0;i<poses.Length;i++) mixer.SetInputWeight(i,i==pose?1f:0f);
@@ -438,33 +482,95 @@ public sealed class GiantKing : CombatEnemy
         else if(phase==Phase.Enrage) time=clips[5].length*Mathf.Clamp01(elapsed/Mathf.Max(.2f,rageDuration));
         else if(phase==Phase.Rocks) time=Mathf.Repeat(elapsed,clips[4].length);
         else if(phase==Phase.Chase && (!FindTarget(out var p) || Flat(p-transform.position).magnitude<=stopDistance)) {pose=0;for(int i=0;i<poses.Length;i++)mixer.SetInputWeight(i,i==0?1f:0f);}
+        float sprintPoseSpeed = enraged ? 1.65f : 1.4f;
+        if (phase == Phase.Sprint) time *= sprintPoseSpeed;
+        if (pose == 1) time *= 1.45f;
         if(pose==0 || pose==1 || pose==2 && phase==Phase.Sprint) time=Mathf.Repeat(time,clips[pose].length);
         poses[pose].SetTime(Mathf.Min(clips[pose].length-.0001f,time));
         visual.localPosition=visualRest;
         graph.Evaluate(0f);
         visual.localRotation=Quaternion.identity;
         if(hips!=null) hips.localPosition=new Vector3(hipsRest.x,hips.localPosition.y,hipsRest.z);
-        if(phase==Phase.Jump)
+        bool airborne = phase == Phase.Jump && elapsed > jumpTakeoff && elapsed < jumpLanding;
+        if(airborne)
         {
             float t=Mathf.InverseLerp(jumpTakeoff,Mathf.Max(jumpTakeoff+.05f,jumpLanding),elapsed);
             visual.position+=Vector3.up*Mathf.Sin(t*Mathf.PI)*jumpHeight;
         }
-        float lowest=float.PositiveInfinity;
-        if(leftFoot!=null) lowest=Mathf.Min(lowest,leftFoot.position.y-animator.leftFeetBottomHeight);
-        if(rightFoot!=null) lowest=Mathf.Min(lowest,rightFoot.position.y-animator.rightFeetBottomHeight);
-        if(!float.IsInfinity(lowest)) visual.position+=Vector3.up*Mathf.Max(0f,transform.position.y+.02f-lowest);
+        float lowest = Mathf.Min(SoleHeight(leftFoot, leftToes, animator.leftFeetBottomHeight),
+            SoleHeight(rightFoot, rightToes, animator.rightFeetBottomHeight));
+        if (!float.IsInfinity(lowest))
+        {
+            float ground = Ground(transform.position, out float hitHeight) ? hitHeight : transform.position.y;
+            float correction = ground + 0.02f - lowest;
+            visual.position += Vector3.up * (airborne ? Mathf.Max(0f, correction) : correction);
+        }
         float windup=Mathf.Max(.1f,sprintWindup);
+        if (phase == Phase.SprintWindup && attackSequence != heardWindup)
+        {
+            heardWindup = attackSequence;
+            if (elapsed < 0.35f)
+                CombatAudio.KingWindup(transform.position);
+        }
+        if (phase == Phase.Sprint)
+        {
+            int step = Mathf.FloorToInt(elapsed * sprintPoseSpeed / clips[2].length * 2f);
+            if (step > sprintSoundStep)
+            {
+                sprintSoundStep = step;
+                Transform foot = step % 2 == 0 ? leftFoot : rightFoot;
+                CombatAudio.KingStep(foot != null ? foot.position : transform.position);
+            }
+        }
+        else
+            sprintSoundStep = -1;
+        if (phase == Phase.Jump && attackSequence != heardJump && elapsed >= jumpTakeoff)
+        {
+            heardJump = attackSequence;
+            if (elapsed < jumpLanding)
+                CombatAudio.KingJump(transform.position);
+        }
         chargeVfx.Update(phase==Phase.SprintWindup,phase==Phase.Sprint,Mathf.Clamp01(elapsed/windup),windup,direction,
             Time.deltaTime,chest!=null?chest.position:transform.position+Vector3.up*2f,leftFoot,rightFoot);
         jumpVfx.ShowWarning(phase==Phase.Jump && elapsed<jumpLanding,target,transform.rotation,jumpSquareSize,
             Mathf.Clamp01(elapsed/Mathf.Max(.02f,jumpLanding)));
-        if(impactSequence!=shownImpact) {shownImpact=impactSequence;jumpVfx.Impact(phase==Phase.Jump?target:transform.position);CombatAudio.GiantLanding(transform.position);}
+        if (impactSequence != shownImpact)
+        {
+            shownImpact = impactSequence;
+            Vector3 impact = phase == Phase.Jump ? target : transform.position;
+            jumpVfx.Impact(impact);
+            vfx.BreakGround(impact);
+            ShakeNearby(impact, 0.72f, 29f);
+            CombatAudio.KingLanding(impact);
+        }
         jumpVfx.Update();
         Arena(out var center,out var rotation,out var size);
         vfx.UpdateEntrance(phase==Phase.Entrance,center,rotation,size,elapsed/Mathf.Max(.2f,entranceWindup),
             elapsed>=Mathf.Max(.2f,entranceWindup));
-        vfx.UpdateRage(enraged,head!=null?head.position:transform.position+Vector3.up*3f);
+        Vector3 upperBody = chest != null ? chest.position : transform.position + Vector3.up * 2.5f;
+        vfx.UpdateSprint(phase == Phase.Sprint, direction, upperBody, enraged);
+        float roarAge = phase == Phase.Enrage ? elapsed - RageRoarTime : float.PositiveInfinity;
+        if (!roarPresented && roarAge >= 0f && roarAge < 0.9f)
+        {
+            roarPresented = true;
+            CombatAudio.KingRoar(transform.position);
+            ShakeNearby(transform.position, 0.44f, 19f);
+        }
+        vfx.UpdateRage(enraged && (phase != Phase.Enrage || roarAge >= 0f), upperBody, roarAge);
         vfx.UpdatePillars(pillars,Time.time-hazardStarted,pillarSquareSize,pillarHeight);
+    }
+    private float SoleHeight(Transform foot, Transform toes, float depth)
+    {
+        if (foot == null) return float.PositiveInfinity;
+        float sole = foot.position.y - depth * animator.transform.lossyScale.y;
+        return toes == null ? sole : Mathf.Min(sole, toes.position.y - 0.12f);
+    }
+
+    private void ShakeNearby(Vector3 center, float strength, float range)
+    {
+        if (player == null || hud == null) return;
+        float distance = Flat(player.transform.position - center).magnitude;
+        hud.ShakeBossImpact(strength * (1f - Mathf.InverseLerp(4f, range, distance)));
     }
     private void PresentHits()
     {
@@ -495,7 +601,11 @@ public sealed class GiantKing : CombatEnemy
         HazardElapsed=pillars!=null?Mathf.Max(0f,Time.time-hazardStarted):-1f,JumpNumber=(byte)jumpNumber,ImpactSequence=impactSequence};
     internal void ApplyState(State state)
     {
-        if(!hasRemote) transform.position=state.Position;
+        if(!hasRemote)
+        {
+            transform.position=state.Position;
+            shownImpact=state.ImpactSequence;
+        }
         remote=state;hasRemote=true;phase=state.Phase;Health=Mathf.Clamp(state.Health,0,HealthLimit);
         enraged=state.Enraged;phaseStarted=Time.time-state.Elapsed;
         target=state.Target;origin=state.Origin;attackSequence=state.AttackSequence;
@@ -511,6 +621,8 @@ public sealed class GiantKing : CombatEnemy
     }
     private void OnDisable()
     {
+        MenuAudio.EndBossFight(this, Health <= 0 && !victoryPresented);
+        musicStarted = false;
         bossHud?.Hide();feedback?.Hide();hitFlash?.Reset();
         chargeVfx?.Reset();jumpVfx?.Reset();vfx?.Reset();
     }

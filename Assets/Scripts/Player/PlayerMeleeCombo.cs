@@ -185,6 +185,9 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
             return false;
         perks = perks ?? RunUpgradeController.LocalState;
         if(perks!=null){perks.Runtime.Position=position;perks.Runtime.Forward=forward;perks.Runtime.LastMeleeDamage=10+attackIndex;perks.Runtime.MeleeAttacks++;}
+        if (Archmage.Active != null &&
+            Archmage.Active.TryCounterOrb(position, forward, meleeRadius + RunUpgradeController.RangeBonus(perks)))
+            return true;
         if(perks!=null && perks.Has("cyclone") && perks.Runtime.MeleeAttacks%Mathf.Max(1,RunUpgradeController.Buffs.cycloneEvery)==0)
         {
             bool any=false;UpgradeFx.Ring(position,RunUpgradeController.Buffs.cycloneRadius,Color.white);
@@ -192,6 +195,8 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
             foreach(var e in Object.FindObjectsByType<CombatEnemy>())
                 if(IsInAttackArea(e,position,RunUpgradeController.Buffs.cycloneRadius,4f))
                 {int before=e.Health;if(UpgradeCombat.Hit(e,perks,UpgradeAttackKind.Special,10+attackIndex+RunUpgradeController.Buffs.cycloneDamage)){any=true;struck.Add(e);damages.Add(before-e.Health);}}
+            if (any)
+                CombatAudio.AreaHit(struck[0].transform.position);
             UpgradeCombat.CascadeArea(perks,struck.ToArray(),0,damages.ToArray());return any;
         }
         if(perks!=null && perks.Has("dismantle"))return UpgradeCombat.Slash(perks,position,forward,RunUpgradeController.Buffs.dismantleDistance,RunUpgradeController.Buffs.dismantleWidth,Mathf.Max(1,10+attackIndex-RunUpgradeController.Buffs.dismantleDamagePenalty),UpgradeAttackKind.Melee);
@@ -265,11 +270,14 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
     internal PlayerAreaWave SpawnAreaWave(Vector3 origin, bool applyDamage, float progress = 0f, RunPerkState owner = null)
     {
         if (progress * AreaDuration < 0.35f)
-            CombatAudio.Shout(origin);
+            CombatAudio.AreaAttack(origin);
         var stats=owner??RunUpgradeController.LocalState;
+        System.Action onFirstHit = applyDamage && session != null && session.InMatch && session.IsHost
+            ? () => session.RegisterAreaHit(stats)
+            : null;
         return PlayerAreaWave.Spawn(origin, Mathf.Max(.1f,areaRadius+RunUpgradeController.SlamRadius(stats)), Mathf.Max(.1f,areaDuration*RunUpgradeController.SlamDurationMultiplier(stats)), areaDamage, maxTargetHeightDifference,
             areaVfxMaterial != null ? areaVfxMaterial : movement.WindMaterial,
-            applyDamage, progress, Mathf.Max(0.1f, areaVfxSpeed), owner ?? RunUpgradeController.LocalState);
+            applyDamage, progress, Mathf.Max(0.1f, areaVfxSpeed), stats, onFirstHit);
     }
 
     internal void PlayAreaAnimation(Animator target, float progress = 0f)

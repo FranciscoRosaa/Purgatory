@@ -66,14 +66,15 @@ internal sealed partial class CoopSession
         foreach(var p in peers.Values)
             if(p.Perks!=source && p.Health>0 && Vector3.Distance(PlayerSoundPosition(p.Position),source.Runtime.Position)<=radius)result.Add(p.Perks);
     }
-    private void DamageUpgradePeer(Peer peer,int amount,CombatEnemy attacker=null,bool shared=false)
+    private bool DamageUpgradePeer(Peer peer,int amount,CombatEnemy attacker=null,bool shared=false)
     {
-        if(peer.Health<=0 || amount<=0)return;
+        if(peer.Health<=0 || amount<=0)return false;
         var state=peer.Perks;state.Runtime.Position=PlayerSoundPosition(peer.Position);state.Runtime.Health=peer.Health;
-        if(!shared && RunUpgradeController.TryDefend(state,attacker))return;
+        if(!shared && RunUpgradeController.TryDefend(state,attacker))return false;
         if(!shared)amount=ShareUpgradeDamage(state,amount);
         int taken=Mathf.Min(peer.Health,amount);peer.Health=Mathf.Max(0,peer.Health-amount);state.Runtime.Health=peer.Health;
         RunUpgradeController.TookDamage(state,taken,attacker);
+        return taken > 0;
     }
     internal int ShareLocalUpgradeDamage(int amount)=>ShareUpgradeDamage(RunUpgradeController.LocalState,amount);
     private int ShareUpgradeDamage(RunPerkState victim,int amount)

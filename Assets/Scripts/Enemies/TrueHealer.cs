@@ -344,6 +344,7 @@ public sealed class TrueHealer : CombatEnemy
             {
                 shownHeal = healSequence;
                 float labelHeight = effects.Heal(target.transform);
+                CombatAudio.EnemyHeal(target.transform.position);
                 feedback?.ShowHeal(target.transform, labelHeight, restoredHealth);
             }
         }

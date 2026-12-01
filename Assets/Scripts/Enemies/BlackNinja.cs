@@ -233,6 +233,9 @@ public sealed class BlackNinja : CombatEnemy
         else time=Mathf.Repeat(Time.time*(pose==1?1.05f:1f),clips[pose].length);
         for(int i=0;i<poses.Length;i++)mixer.SetInputWeight(i,i==pose?1:0);
         poses[pose].SetTime(time);animator.transform.localPosition=visualRest;graph.Evaluate(0);
+        // The final sweep has a wider turn than the first two lunges.
+        float poseYaw = attack ? (strike == 2 ? -55f : -25f) : 0f;
+        animator.transform.localRotation = Quaternion.Euler(0f, poseYaw, 0f);
         var hip=hips.localPosition;hip.x=hipsRest.x;hip.z=hipsRest.z;hips.localPosition=hip;
         float lowest=Mathf.Min(leftFoot.position.y,rightFoot.position.y);
         animator.transform.position+=Vector3.up*Mathf.Max(0,transform.position.y+.035f-lowest);

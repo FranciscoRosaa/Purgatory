@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Serialization;
 
-public enum WaveEnemyKind : byte { LungeMan, Giant, RedNinja, TrueHealer, GiantKing, BlackNinja, ArcaneEye, Wizard }
+public enum WaveEnemyKind : byte { LungeMan, Giant, RedNinja, TrueHealer, GiantKing, BlackNinja, ArcaneEye, Wizard, Archmage }
 
 [DefaultExecutionOrder(-200)]
 public sealed class WaveDirector : MonoBehaviour
@@ -317,6 +317,8 @@ public sealed class WaveDirector : MonoBehaviour
             }
         }
         stage = WaveStage.Spawning;
+        if (pending.Count > 0)
+            CombatAudio.WaveStart();
     }
 
     private void FinishWave(float now)
@@ -329,6 +331,7 @@ public sealed class WaveDirector : MonoBehaviour
             stage = WaveStage.Countdown;
             nextWaveAt = upgradeEndsAt;
         }
+        CombatAudio.WaveCleared(stage == WaveStage.Complete);
     }
 
     private void OnValidate() => MigrateLegacyWaves();
@@ -461,6 +464,11 @@ public sealed class WaveDirector : MonoBehaviour
     internal void ApplyRemoteWave(WaveStage value, int current, int total, int limit,
         int alive, int waiting, int totalEnemies, float countdown, float upgradeRemaining, ushort[] manifest)
     {
+        bool wasFighting = stage == WaveStage.Spawning || stage == WaveStage.Fighting;
+        if (wasFighting && (value == WaveStage.Complete || (value == WaveStage.Countdown && current > CurrentWave)))
+            CombatAudio.WaveCleared(value == WaveStage.Complete);
+        else if (stage == WaveStage.Countdown && (value == WaveStage.Spawning || value == WaveStage.Fighting))
+            CombatAudio.WaveStart();
         stage = value;
         waveIndex = Mathf.Max(0, current - 1);
         remoteTotal = total;

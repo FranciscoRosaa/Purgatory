@@ -9,6 +9,7 @@ public sealed class GameplayHud : MonoBehaviour
     private const float DodgeFlashDuration = 0.28f;
     private const float DodgeLabelDuration = 0.65f;
     private const float ShakeDuration = 0.26f;
+    private const float BossShakeDuration = 0.62f;
 
     [SerializeField] private RectTransform healthFill;
     [SerializeField] private Text healthLabel;
@@ -32,9 +33,20 @@ public sealed class GameplayHud : MonoBehaviour
     private Camera gameplayCamera;
     private Transform cameraTransform;
     private Vector3 cameraOffset;
+    private float bossShakeStarted = float.NegativeInfinity;
+    private float bossShakeStrength;
 
     internal int Health => health;
     internal int MaxHealth => maxHealth;
+
+    internal void ShakeBossImpact(float strength)
+    {
+        float now = Time.unscaledTime;
+        float remaining = 1f - Mathf.Clamp01((now - bossShakeStarted) / BossShakeDuration);
+        if (strength <= 0f || strength < bossShakeStrength * remaining * remaining) return;
+        bossShakeStarted = now;
+        bossShakeStrength = strength;
+    }
 
     internal void SetWave(int current, int total)
     {
@@ -63,14 +75,15 @@ public sealed class GameplayHud : MonoBehaviour
         }
     }
 
-    internal void TakeDamage(int amount,CombatEnemy attacker=null)
+    internal bool TakeDamage(int amount,CombatEnemy attacker=null)
     {
         var state=RunUpgradeController.LocalState;
-        if(amount<=0 || health<=0 || RunUpgradeController.TryDefend(state,attacker))return;
+        if(amount<=0 || health<=0 || RunUpgradeController.TryDefend(state,attacker))return false;
         var session=FindAnyObjectByType<CoopSession>();
         if(session!=null && session.InMatch && session.IsHost)amount=session.ShareLocalUpgradeDamage(amount);
         int taken=Mathf.Min(health,amount);SetHealth(health-amount);
         if(state!=null){state.Runtime.Health=health;RunUpgradeController.TookDamage(state,taken,attacker);}
+        return taken > 0;
     }
     internal void ChangeMaxHealth(int amount,bool heal)
     {maxHealth=Mathf.Max(1,maxHealth+amount);SetHealth(heal && health>0?health+Mathf.Max(0,amount):health);}
@@ -92,7 +105,10 @@ public sealed class GameplayHud : MonoBehaviour
             if(movement!=null && movement.TryGetDash(out _,out float age))
                 RunUpgradeController.NotifyDodge(RunUpgradeController.LocalState,Time.time-age,age,movement.DodgeWindowDuration);
         }
-        dodgeTime = Time.unscaledTime;
+        float now = Time.unscaledTime;
+        if (now - dodgeTime > 0.14f)
+            CombatAudio.PerfectDodge();
+        dodgeTime = now;
     }
 
     internal void SetHealth(int value)
@@ -102,7 +118,8 @@ public sealed class GameplayHud : MonoBehaviour
         if (newHealth < health)
         {
             damageTime = Time.unscaledTime;
-            CombatAudio.PlayerHurt();
+            if (newHealth == 0) CombatAudio.PlayerDefeat();
+            else CombatAudio.PlayerHurt();
         }
         health = newHealth;
         healthFill.anchorMax = new Vector2((float)health / fullHealth, 1f);
@@ -143,12 +160,19 @@ public sealed class GameplayHud : MonoBehaviour
         UpdateDodgeLabel(dodgeAge);
 
         ResetCameraOffset();
-        if (cameraTransform == null || age >= ShakeDuration || !CameraShakeEnabled)
+        if (cameraTransform == null || !CameraShakeEnabled)
             return;
 
-        float strength = 1f - age / ShakeDuration;
-        var shake = new Vector3(Mathf.Cos(age * 91f) * 0.20f, Mathf.Sin(age * 113f) * 0.14f, 0f);
-        cameraOffset = cameraTransform.localRotation * (shake * (strength * strength));
+        float damageStrength = 1f - Mathf.Clamp01(age / ShakeDuration);
+        float bossAge = Time.unscaledTime - bossShakeStarted;
+        float bossFade = 1f - Mathf.Clamp01(bossAge / BossShakeDuration);
+        float damageAmplitude = 0.20f * damageStrength * damageStrength;
+        float bossAmplitude = bossShakeStrength * bossFade * bossFade;
+        float amplitude = Mathf.Max(damageAmplitude, bossAmplitude);
+        if (amplitude <= 0f) return;
+        float clock = bossAmplitude > damageAmplitude ? bossAge : age;
+        var shake = new Vector3(Mathf.Cos(clock * 91f), Mathf.Sin(clock * 113f) * 0.7f, 0f);
+        cameraOffset = cameraTransform.localRotation * (shake * amplitude);
         cameraTransform.localPosition += cameraOffset;
     }
 
@@ -239,6 +263,7 @@ public sealed class GameplayHud : MonoBehaviour
     private void OnDisable()
     {
         ResetCameraOffset();
+        bossShakeStarted = float.NegativeInfinity;
         if (damageVignette != null)
             damageVignette.enabled = false;
         if (dodgeLabel != null)

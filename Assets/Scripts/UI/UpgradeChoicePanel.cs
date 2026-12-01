@@ -16,17 +16,17 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
     public UpgradeUISettings Settings=>settings;
     private int appearanceRevision=-1;
     private Text selectShortcut,blockShortcut;
-    private readonly Button[] buttons=new Button[6];
-    private readonly PerkDiamondGraphic[] diamonds=new PerkDiamondGraphic[6];
-    private readonly RawImage[] icons=new RawImage[6];
-    private readonly Text[] numbers=new Text[6];
+    private readonly PerkCard[] cards=new PerkCard[6];
     private Action<string> choose,block;
     private RunPerkState state;
     private GameObject detail;
     private Text perkName,tier,description,selectLabel,blockLabel,empty,toast;
     private RawImage detailIcon;
     private Button selectButton,blockButton;
+    private ButtonMotion selectFeedback,blockFeedback;
+    private PanelMotion detailMotion,emptyMotion,toastMotion;
     private string previewId="";
+    private string displayedPerk="";
     private bool windowOpen,pending;
     private int shownRound,announcedRound;
     private float toastUntil;
@@ -55,15 +55,19 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
     }
     private void Build()
     {
-        for(int i=0;i<6;i++)
+        for(int i=0;i<cards.Length;i++)
         {
-            int index=i;
             var r=Rect("Upgrade "+(i+1),transform,new Vector2(.5f,1f),Vector2.zero,new Vector2(84f,84f));
-            diamonds[i]=r.gameObject.AddComponent<PerkDiamondGraphic>();
-            buttons[i]=r.gameObject.AddComponent<Button>();buttons[i].targetGraphic=diamonds[i];NoNavigation(buttons[i]);
-            buttons[i].onClick.AddListener(()=>Browse(index));
-            icons[i]=Icon(r,"Upgrade Icon",Vector2.zero,38f);
-            numbers[i]=Label(r,(i+1).ToString(),new Vector2(.5f,.5f),new Vector2(0f,-44f),new Vector2(32f,28f),19,TextAnchor.MiddleCenter);
+            var face=Rect("Diamond",r,new Vector2(.5f,.5f),Vector2.zero,Vector2.zero);
+            face.anchorMin=Vector2.zero;face.anchorMax=Vector2.one;
+            var diamond=face.gameObject.AddComponent<PerkDiamondGraphic>();
+            var button=face.gameObject.AddComponent<Button>();button.targetGraphic=diamond;NoNavigation(button);
+            var card=new PerkCard(new PanelMotion(r),button,diamond,Icon(face,"Upgrade Icon",Vector2.zero,38f),
+                Label(face,"",new Vector2(.5f,.5f),new Vector2(0f,-44f),new Vector2(32f,28f),19,TextAnchor.MiddleCenter));
+            card.Number.name="Shortcut";
+            cards[i]=card;
+            button.onClick.AddListener(()=>{if(state!=null)Browse(Array.IndexOf(state.Choices,card.Id));});
+            card.Motion.Hide();
         }
         detail=Rect("Upgrade Details",transform,new Vector2(.5f,.5f),new Vector2(0f,-30f),new Vector2(560f,220f)).gameObject;
         var background=detail.AddComponent<Image>();background.color=new Color(.018f,.035f,.022f,.92f);background.raycastTarget=true;
@@ -81,46 +85,116 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         
         empty=Label(transform,"No upgrades available for this run.",new Vector2(.5f,1f),new Vector2(0f,-90f),new Vector2(650f,48f),23,TextAnchor.MiddleCenter);
         toast=Label(transform,"",new Vector2(.5f,1f),new Vector2(0f,-56f),new Vector2(760f,48f),25,TextAnchor.MiddleCenter);
-        detail.SetActive(false);empty.gameObject.SetActive(false);toast.gameObject.SetActive(false);
+        selectFeedback=new ButtonMotion(selectButton);
+        blockFeedback=new ButtonMotion(blockButton);
+        detailMotion=new PanelMotion((RectTransform)detail.transform);
+        emptyMotion=new PanelMotion(empty.rectTransform);
+        toastMotion=new PanelMotion(toast.rectTransform);
+        detailMotion.Hide();emptyMotion.Hide();toastMotion.Hide();
     }
     internal void Present(RunPerkState value,float remaining,bool waiting)
     {
-        state=value;pending=waiting;windowOpen=remaining>0f && state.OfferRound>0;
-        if(state.Selected.Length>0 && remaining>0f)
-        {
-            announcedRound=state.OfferRound;windowOpen=false;toastUntil=0f;gameObject.SetActive(false);return;
-        }
         if(appearanceRevision!=settings.Revision)RefreshAppearance();
-        if(!windowOpen && state.Selected.Length>0 && state.OfferRound>announcedRound)
+        state=value;pending=waiting;
+        if(remaining<=0f || state.OfferRound<=0 || state.Selected.Length>0)
         {
-            announcedRound=state.OfferRound;toastUntil=Time.unscaledTime+settings.layout.toastDuration;gameObject.SetActive(true);
-            foreach(var b in buttons)b.gameObject.SetActive(false);
-            detail.SetActive(false);empty.gameObject.SetActive(false);
-            var acquired=PerkCatalog.Current.Find(state.Selected);
-            toast.text=settings.labels.acquiredPrefix+(acquired!=null?settings.NameFor(acquired):state.Selected);
-            toast.gameObject.SetActive(true);return;
+            if(windowOpen)CloseOffer(state.Selected);
+            if(state.Selected.Length>0 && state.OfferRound>announcedRound)ShowAcquired();
+            return;
         }
-        gameObject.SetActive(windowOpen);if(!windowOpen)return;
-        toastUntil=0f;toast.gameObject.SetActive(false);
-        if(shownRound!=state.OfferRound){shownRound=state.OfferRound;previewId="";}
-        if(state.Selected.Length>0){previewId=state.Selected;announcedRound=state.OfferRound;}
+
+        if(!windowOpen || shownRound!=state.OfferRound)
+        {
+            shownRound=state.OfferRound;
+            previewId=displayedPerk="";
+            toastUntil=0f;
+            toastMotion.Hide();detailMotion.Hide();emptyMotion.Hide();
+            foreach(var card in cards){card.Id="";card.Motion.Hide();}
+            gameObject.SetActive(true);
+        }
+        windowOpen=true;
         if(Array.IndexOf(state.Choices,previewId)<0)previewId="";
         Render();
     }
+
+    private void CloseOffer(string selected)
+    {
+        windowOpen=false;
+        foreach(var card in cards)
+        {
+            if(!card.Motion.IsShowing)continue;
+            bool acquired=card.Id==selected;
+            card.Diamond.Selected=acquired;
+            card.Motion.To(card.Motion.Rect.anchoredPosition+Vector2.up*(acquired?12f:22f),
+                acquired?1.16f:.9f,0f,acquired?.28f:.19f,acquired?.05f:0f);
+        }
+        if(detailMotion.IsShowing)detailMotion.To(settings.layout.panelPosition+Vector2.down*16f,.98f,0f,.17f);
+        if(emptyMotion.IsShowing)emptyMotion.To(settings.layout.emptyMessagePosition+Vector2.up*8f,1f,0f,.16f);
+    }
+
+    private void ShowAcquired()
+    {
+        announcedRound=state.OfferRound;
+        toastUntil=Time.unscaledTime+.2f+settings.layout.toastDuration;
+        var acquired=PerkCatalog.Current.Find(state.Selected);
+        toast.text=settings.labels.acquiredPrefix+(acquired!=null?settings.NameFor(acquired):state.Selected);
+        gameObject.SetActive(true);
+        toastMotion.Place(settings.layout.toastPosition+Vector2.down*12f,.96f,0f);
+        toastMotion.To(settings.layout.toastPosition,1f,1f,.21f,.2f);
+    }
+
     private void Render()
     {
         if(state==null)return;
-        int count=state.Choices.Length;empty.gameObject.SetActive(count==0);
-        for(int i=0;i<6;i++)
+        int count=state.Choices.Length;
+        if(count==0)
         {
-            bool visible=i<count;buttons[i].gameObject.SetActive(visible);if(!visible)continue;
-            string id=state.Choices[i];((RectTransform)buttons[i].transform).anchoredPosition=Position(i,count);
-            diamonds[i].Configure(settings.ColorFor(id),settings.diamonds.border,settings.diamonds.selectedBorder,settings.diamonds.borderWidth);
-            diamonds[i].Selected=id==previewId;SetIcon(icons[i],settings.ImageFor(id),settings.layout.iconSize);
-            icons[i].color=settings.diamonds.iconTint*settings.TintFor(id);
-            numbers[i].text=(i+1).ToString();buttons[i].interactable=!pending && state.Selected.Length==0;
+            if(!emptyMotion.IsShowing)emptyMotion.Place(settings.layout.emptyMessagePosition+Vector2.up*10f,1f,0f);
+            emptyMotion.To(settings.layout.emptyMessagePosition,1f,1f,.2f);
         }
-        var perk=PerkCatalog.Current.Find(previewId);detail.SetActive(perk!=null);if(perk==null)return;
+        else if(emptyMotion.IsShowing)emptyMotion.To(settings.layout.emptyMessagePosition,1f,0f,.15f);
+
+        foreach(var card in cards)
+        {
+            if(card.Id.Length==0 || Array.IndexOf(state.Choices,card.Id)>=0)continue;
+            if(card.Motion.IsShowing && state.IsBlocked(card.Id))
+                card.Motion.To(card.Motion.Rect.anchoredPosition+Vector2.down*18f,.75f,0f,.22f);
+            else if(card.Motion.IsShowing)card.Motion.Hide();
+        }
+        for(int i=0;i<count && i<cards.Length;i++)
+        {
+            string id=state.Choices[i];
+            var card=Array.Find(cards,c=>c.Id==id);
+            bool entering=card==null;
+            Vector2 position=Position(i,count);
+            if(entering)
+            {
+                card=Array.Find(cards,c=>!c.Motion.Rect.gameObject.activeSelf)
+                    ?? Array.Find(cards,c=>!c.Motion.IsShowing);
+                card.Id=id;
+                card.Feedback.Reset();
+                card.Motion.Place(position+new Vector2(-position.x*.14f,26f),.86f,0f);
+            }
+            card.Motion.To(position,1f,1f,.25f,entering?i*.042f:0f);
+            card.Diamond.Configure(settings.ColorFor(id),settings.diamonds.border,settings.diamonds.selectedBorder,settings.diamonds.borderWidth);
+            card.Feedback.Previewed=card.Diamond.Selected=id==previewId;
+            SetIcon(card.Icon,settings.ImageFor(id),settings.layout.iconSize);
+            card.Icon.color=settings.diamonds.iconTint*settings.TintFor(id);
+            card.Number.text=(i+1).ToString();card.Button.interactable=!pending;
+        }
+        var perk=PerkCatalog.Current.Find(previewId);
+        if(perk==null)
+        {
+            displayedPerk="";
+            if(detailMotion.IsShowing)detailMotion.To(settings.layout.panelPosition+Vector2.down*12f,.98f,0f,.17f);
+            return;
+        }
+        if(displayedPerk!=previewId)
+        {
+            detailMotion.Place(settings.layout.panelPosition+Vector2.down*12f,.98f,detailMotion.IsShowing?.55f:0f);
+            displayedPerk=previewId;
+        }
+        detailMotion.To(settings.layout.panelPosition,1f,1f,.2f);
         perkName.text=settings.NameFor(perk);tier.text=settings.TierFor(perk);description.text=settings.DescriptionFor(perk);
         SetIcon(detailIcon,settings.ImageFor(perk.id),settings.layout.largeIconSize);
         detailIcon.color=settings.panel.iconTint*settings.TintFor(perk.id);
@@ -134,7 +208,7 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
     private bool CanAct=>!testingAllUpgrades && windowOpen && !pending && state!=null && state.OfferOpen && state.Selected.Length==0 && Array.IndexOf(state.Choices,previewId)>=0;
     private void Browse(int index)
     {
-        if(!windowOpen || pending || state==null || state.Selected.Length>0 || index>=state.Choices.Length)return;
+        if(!windowOpen || pending || state==null || state.Selected.Length>0 || index<0 || index>=state.Choices.Length)return;
         previewId=state.Choices[index];Render();EventSystem.current?.SetSelectedGameObject(null);
     }
     private void SelectPreview(){if(!CanAct)return;PlayerBindings.SuppressUntilReleaseFrame();pending=true;Render();choose?.Invoke(previewId);}
@@ -142,7 +216,21 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
     private void Update()
     {
         if(appearanceRevision!=settings.Revision)RefreshAppearance();
-        if(toastUntil>0f && Time.unscaledTime>=toastUntil){gameObject.SetActive(false);return;}
+        float now=Time.unscaledTime;
+        if(toastUntil>0f && now>=toastUntil)
+        {
+            toastUntil=0f;
+            toastMotion.To(settings.layout.toastPosition+Vector2.up*10f,1f,0f,.22f);
+        }
+        bool visible=detailMotion.Tick(now) | emptyMotion.Tick(now) | toastMotion.Tick(now);
+        foreach(var card in cards)
+        {
+            visible|=card.Motion.Tick(now);
+            card.Feedback.Tick();
+            if(!card.Motion.Rect.gameObject.activeSelf)card.Id="";
+        }
+        selectFeedback.Tick();blockFeedback.Tick();
+        if(!windowOpen && !visible){gameObject.SetActive(false);return;}
         if(!windowOpen || pending || state==null || state.Selected.Length>0 || KeybindSettingsPanel.IsOpen)return;
         var keyboard=Keyboard.current;if(keyboard==null)return;
         if(testingAllUpgrades)
@@ -171,9 +259,10 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         }
         else
         {
-            testingAllUpgrades=false;windowOpen=false;previewId="";state=null;toastUntil=0f;
+            testingAllUpgrades=false;
+            if(windowOpen)CloseOffer("");
+            previewId="";state=null;toastUntil=0f;
             if(testPageLabel!=null){testPageLabel.gameObject.SetActive(false);previousTestPage.gameObject.SetActive(false);nextTestPage.gameObject.SetActive(false);}
-            gameObject.SetActive(false);
         }
     }
     private Button TestPageButton(string caption,float x,UnityEngine.Events.UnityAction callback)
@@ -198,7 +287,7 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         var ids=new string[count];for(int i=0;i<count;i++)ids[i]=catalog[start+i].id;
         var preview=new RunPerkState();
         preview.ApplyReplica(1u,0UL,"",1,"",ids,true);
-        previewId="";
+        windowOpen=false;
         Present(preview,float.PositiveInfinity,false);
         testPageLabel.gameObject.SetActive(true);previousTestPage.gameObject.SetActive(true);nextTestPage.gameObject.SetActive(true);
         testPageLabel.text="TEST PREVIEW  "+(testPage+1)+" / "+Mathf.CeilToInt(catalog.Length/6f)+"  -  "+catalog.Length+" upgrades";
@@ -246,7 +335,7 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         if(settings==null || detail==null)return;
         appearanceRevision=settings.Revision;
         var layout=settings.layout;
-        SetRect((RectTransform)detail.transform,layout.panelPosition,layout.panelSize);
+        detailMotion.Rect.sizeDelta=layout.panelSize;
         detail.GetComponent<Image>().color=settings.panel.background;
         var border=detail.GetComponent<Outline>();border.effectColor=settings.panel.border;border.effectDistance=settings.panel.borderSize;
         SetRect(perkName.rectTransform,layout.titlePosition,layout.titleSize);
@@ -263,8 +352,7 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         SetRect(selectShortcut.rectTransform,new Vector2(0f,layout.shortcutOffset),new Vector2(layout.buttonSize.x,22f));
         SetRect(blockShortcut.rectTransform,new Vector2(0f,layout.shortcutOffset),new Vector2(layout.buttonSize.x,22f));
         selectShortcut.text=settings.labels.selectShortcut;blockShortcut.text=settings.labels.blockShortcut;
-        empty.text=settings.labels.empty;empty.rectTransform.anchoredPosition=layout.emptyMessagePosition;
-        toast.rectTransform.anchoredPosition=layout.toastPosition;
+        empty.text=settings.labels.empty;
         Font font=settings.text.font!=null?settings.text.font:Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         foreach(var label in GetComponentsInChildren<Text>(true))
         {
@@ -281,18 +369,19 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         StyleText(blockShortcut,settings.text.shortcutSize,settings.text.shortcuts);
         StyleText(empty,settings.text.emptyMessageSize,settings.text.messages);
         StyleText(toast,settings.text.toastSize,settings.text.messages);
-        for(int i=0;i<6;i++)
+        foreach(var card in cards)
         {
-            ((RectTransform)buttons[i].transform).sizeDelta=Vector2.one*layout.diamondSize;
-            buttons[i].colors=settings.diamonds.interactionColors;
-            numbers[i].rectTransform.anchoredPosition=new Vector2(0f,-layout.numberOffset);
-            StyleText(numbers[i],settings.text.numberSize,settings.text.numbers);
+            card.Motion.Rect.sizeDelta=Vector2.one*layout.diamondSize;
+            card.Button.colors=settings.diamonds.interactionColors;
+            card.Number.rectTransform.anchoredPosition=new Vector2(0f,-layout.numberOffset);
+            StyleText(card.Number,settings.text.numberSize,settings.text.numbers);
         }
         if(state!=null && windowOpen)Render();
         if(state!=null && toast.gameObject.activeSelf && state.Selected.Length>0)
         {
             var selected=PerkCatalog.Current.Find(state.Selected);
             if(selected!=null)toast.text=settings.labels.acquiredPrefix+settings.NameFor(selected);
+            if(toastMotion.IsShowing)toastMotion.To(layout.toastPosition,1f,1f,.2f);
         }
     }
     private static void SetRect(RectTransform rect,Vector2 position,Vector2 size)
@@ -300,4 +389,131 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
     private static void StyleText(Text label,int size,Color color)
     {label.fontSize=Mathf.Max(8,size);label.color=color;}
 
+    private sealed class PerkCard
+    {
+        public readonly PanelMotion Motion;
+        public readonly ButtonMotion Feedback;
+        public readonly Button Button;
+        public readonly PerkDiamondGraphic Diamond;
+        public readonly RawImage Icon;
+        public readonly Text Number;
+        public string Id="";
+
+        public PerkCard(PanelMotion motion,Button button,PerkDiamondGraphic diamond,RawImage icon,Text number)
+        {
+            Motion=motion;Button=button;Diamond=diamond;Icon=icon;Number=number;
+            Feedback=new ButtonMotion(button);
+        }
+    }
+
+    private sealed class PanelMotion
+    {
+        public readonly RectTransform Rect;
+        public bool IsShowing=>targetAlpha>0f;
+        private readonly CanvasGroup group;
+        private Vector2 fromPosition,targetPosition;
+        private float fromScale,targetScale,fromAlpha,targetAlpha;
+        private float start,duration;
+
+        public PanelMotion(RectTransform rect)
+        {
+            Rect=rect;
+            group=rect.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        public void Place(Vector2 position,float scale,float alpha)
+        {
+            duration=0f;
+            targetAlpha=-1f;
+            Apply(position,scale,alpha);
+        }
+
+        public void To(Vector2 position,float scale,float alpha,float seconds,float delay=0f)
+        {
+            if(position==targetPosition && scale==targetScale && alpha==targetAlpha)return;
+            fromPosition=Rect.anchoredPosition;
+            fromScale=Rect.localScale.x;
+            fromAlpha=group.alpha;
+            targetPosition=position;targetScale=scale;targetAlpha=alpha;
+            start=Time.unscaledTime+delay;
+            duration=seconds;
+            group.blocksRaycasts=IsShowing && group.alpha>=.65f;
+            Rect.gameObject.SetActive(true);
+        }
+
+        public bool Tick(float now)
+        {
+            if(duration>0f)
+            {
+                float t=Mathf.Clamp01((now-start)/duration);
+                float eased=IsShowing?1f-Mathf.Pow(1f-t,3f):t*t;
+                Apply(Vector2.Lerp(fromPosition,targetPosition,eased),Mathf.Lerp(fromScale,targetScale,eased),
+                    Mathf.Lerp(fromAlpha,targetAlpha,eased));
+                if(t>=1f)
+                {
+                    duration=0f;
+                    if(!IsShowing)Hide();
+                }
+            }
+            return Rect.gameObject.activeSelf;
+        }
+
+        public void Hide()
+        {
+            duration=0f;targetAlpha=0f;
+            group.alpha=0f;group.blocksRaycasts=false;
+            Rect.gameObject.SetActive(false);
+        }
+
+        private void Apply(Vector2 position,float scale,float alpha)
+        {
+            Rect.anchoredPosition=position;
+            Rect.localScale=new Vector3(scale,scale,1f);
+            group.alpha=alpha;
+            group.blocksRaycasts=IsShowing && alpha>=.65f;
+        }
+    }
+
+    private sealed class ButtonMotion
+    {
+        private readonly Button button;
+        private bool hovered,pressed;
+        public bool Previewed;
+
+        public ButtonMotion(Button button)
+        {
+            this.button=button;
+            var trigger=button.gameObject.AddComponent<EventTrigger>();
+            Add(EventTriggerType.PointerEnter,_=>hovered=true);
+            Add(EventTriggerType.PointerExit,_=>hovered=pressed=false);
+            Add(EventTriggerType.PointerDown,data=>
+            {
+                if(data is PointerEventData pointer && pointer.button==PointerEventData.InputButton.Left && button.IsInteractable())
+                    pressed=true;
+            });
+            Add(EventTriggerType.PointerUp,_=>pressed=false);
+
+            void Add(EventTriggerType type,UnityEngine.Events.UnityAction<BaseEventData> handler)
+            {
+                var entry=new EventTrigger.Entry{eventID=type};
+                entry.callback.AddListener(handler);
+                trigger.triggers.Add(entry);
+            }
+        }
+
+        public void Reset()
+        {
+            hovered=pressed=Previewed=false;
+            button.transform.localScale=Vector3.one;
+        }
+
+        public void Tick()
+        {
+            if(!button.gameObject.activeInHierarchy){Reset();return;}
+            float target=Previewed?1.045f:1f;
+            if(button.IsInteractable() && hovered)target=pressed?1f:1.08f;
+            float scale=Mathf.MoveTowards(button.transform.localScale.x,target,1.1f*Time.unscaledDeltaTime);
+            button.transform.localScale=new Vector3(scale,scale,1f);
+        }
+    }
 }

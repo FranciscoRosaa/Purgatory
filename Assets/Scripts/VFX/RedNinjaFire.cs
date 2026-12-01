@@ -2,10 +2,10 @@ using UnityEngine;
 
 internal sealed class RedNinjaFire
 {
-    private readonly Material sparksMaterial, glowMaterial, smokeMaterial, coreMaterial;
+    private readonly Material sparksMaterial, glowMaterial, coreMaterial;
     private readonly Texture2D glowTexture;
     private readonly ParticleSystem embers, flames, burst, corona;
-    private readonly InwardChargeSmoke smoke;
+    private readonly ParticleSystem heat;
     private readonly Transform core;
     private readonly Light light;
     private RedNinja.Phase previousPhase;
@@ -24,8 +24,13 @@ internal sealed class RedNinjaFire
         sparksMaterial = new Material(template) { mainTexture = Texture2D.whiteTexture };
         glowMaterial = new Material(template) { mainTexture = glowTexture };
         glowMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
-        smokeMaterial = new Material(template) { mainTexture = glowTexture };
-        smoke = new InwardChargeSmoke(root, smokeMaterial, 1.55f, 0.73f);
+        heat = CreateParticles("Heat gathering around the hand", glowMaterial);
+        var heatSettings = heat.main;
+        heatSettings.simulationSpace = ParticleSystemSimulationSpace.Local;
+        var heatRenderer = heat.GetComponent<ParticleSystemRenderer>();
+        heatRenderer.renderMode = ParticleSystemRenderMode.Stretch;
+        heatRenderer.lengthScale = 2.1f;
+        heatRenderer.velocityScale = 0.18f;
         flames = CreateParticles("Fire wake", glowMaterial);
         var flameRenderer = flames.GetComponent<ParticleSystemRenderer>();
         flameRenderer.renderMode = ParticleSystemRenderMode.Stretch;
@@ -60,7 +65,7 @@ internal sealed class RedNinjaFire
         light.enabled = false;
     }
 
-    internal void Update(RedNinja.Phase phase, Vector3 hand, Vector3 chest, float age, float chargeLeft, uint shot,
+    internal void Update(RedNinja.Phase phase, Vector3 hand, float age, float chargeLeft, uint shot,
         RedNinja.FireStatus fire, Vector3 position, Vector3 direction)
     {
         if (phase != previousPhase)
@@ -69,12 +74,12 @@ internal sealed class RedNinjaFire
                 CombatAudio.NinjaCharge(hand);
             else if (phase == RedNinja.Phase.Cancel)
             {
-                smoke.Clear();
+                heat.Clear();
                 CombatAudio.NinjaFizzle(hand);
                 EmitBurst(hand, 9, 1.2f);
             }
             else if (phase == RedNinja.Phase.Dead)
-                smoke.Clear();
+                heat.Clear();
             lastStep = -1;
             previousPhase = phase;
         }
@@ -90,7 +95,7 @@ internal sealed class RedNinjaFire
         if (shot != displayedShot)
         {
             lastFlamePosition = position;
-            smoke.Clear();
+            heat.Clear();
             CombatAudio.NinjaFire(fire == RedNinja.FireStatus.Flying ? position : hand);
         }
         if (fire == RedNinja.FireStatus.Impact && (previousFire != fire || shot != displayedShot))
@@ -103,7 +108,8 @@ internal sealed class RedNinjaFire
 
         bool flying = fire == RedNinja.FireStatus.Flying;
         bool charging = chargeLeft > 0f;
-        smoke.Update(chest, root.position.y, chargeLeft, 1f - Mathf.Clamp01(chargeLeft / 1.6f), Time.deltaTime);
+        float charge = 1f - Mathf.Clamp01(chargeLeft / 1.55f);
+        heat.transform.SetPositionAndRotation(hand, Quaternion.identity);
         core.gameObject.SetActive(charging || flying);
         light.enabled = charging || flying;
         if (!light.enabled)
@@ -111,16 +117,22 @@ internal sealed class RedNinjaFire
 
         Vector3 center = flying ? position : hand;
         float scale = flying ? RedNinja.FireDiameter
-            : Mathf.Lerp(0.12f, 0.63f, 1f - Mathf.Clamp01(chargeLeft / 1.55f)) * RedNinja.FireVisualScale;
+            : Mathf.Lerp(0.12f, 0.63f, charge) * RedNinja.FireVisualScale;
         core.position = center;
         core.localScale = Vector3.one * scale;
         if (flying)
             core.rotation = Quaternion.LookRotation(direction);
         light.transform.position = center;
-        light.intensity = (1.65f + Mathf.Sin(Time.time * 35f) * 0.25f) * scale;
+        light.intensity = flying ? (1.65f + Mathf.Sin(Time.time * 35f) * 0.25f) * scale
+            : Mathf.Lerp(0.15f, 3.1f, charge) * (1f + Mathf.Sin(Time.time * 39f) * 0.12f);
         if (Time.time < nextEmber)
             return;
         nextEmber = Time.time + 0.018f;
+        if (charging && !flying)
+        {
+            EmitHeat(charge);
+            return;
+        }
         for (int i = 0; i < 3; i++)
         {
             Vector3 radial = Random.onUnitSphere;
@@ -144,6 +156,21 @@ internal sealed class RedNinjaFire
         Vector3 scatter = Random.insideUnitSphere * (flying ? 0.88f : 0.18f) * RedNinja.FireVisualScale;
         Emit(embers, center + scatter, scatter * 3.8f + Vector3.up * 0.5f - (flying ? direction * 0.8f : Vector3.zero),
             Random.Range(0.035f, 0.09f), Random.Range(0.15f, 0.32f), new Color(1f, 0.42f, 0.045f, 0.9f));
+    }
+
+    private void EmitHeat(float charge)
+    {
+        int strands = Mathf.RoundToInt(Mathf.Lerp(2f, 6f, charge));
+        for (int i = 0; i < strands; i++)
+        {
+            float angle = Time.time * Mathf.Lerp(10f, 19f, charge) + i * 2.399963f;
+            var radial = new Vector3(Mathf.Cos(angle), Random.Range(-0.5f, 0.5f), Mathf.Sin(angle));
+            var tangent = Vector3.Cross(Vector3.up, radial);
+            Vector3 start = radial * Mathf.Lerp(0.44f, 0.25f, charge) * Random.Range(0.75f, 1.3f);
+            Vector3 velocity = tangent * Mathf.Lerp(0.8f, 1.8f, charge) - radial * 1.3f + Vector3.up * 0.35f;
+            Color color = Color.Lerp(new Color(1f, 0.22f, 0.025f, 0.78f), new Color(1f, 0.82f, 0.28f, 0.96f), Random.value);
+            Emit(heat, start, velocity, Random.Range(0.12f, 0.25f), Random.Range(0.12f, 0.24f), color);
+        }
     }
 
     private void EmitWake(Vector3 center, Vector3 direction)
@@ -205,7 +232,6 @@ internal sealed class RedNinjaFire
         Object.Destroy(glowTexture);
         Object.Destroy(glowMaterial);
         Object.Destroy(sparksMaterial);
-        Object.Destroy(smokeMaterial);
         Object.Destroy(coreMaterial);
     }
 }

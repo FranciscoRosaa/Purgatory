@@ -119,7 +119,14 @@ internal static class UpgradeCombat
             Vector3 d=Vector3.ProjectOnPlane(e.transform.position-origin,Vector3.up);float along=Vector3.Dot(d,forward);
             if(along<0f || along>distance || (d-forward*along).magnitude>width*.5f || !PlayerMeleeCombo.IsInAttackArea(e,origin,distance+width,4f))continue;
             int before=e.Health;
-            if(Hit(e,s,kind,damage)){hit=true;struck.Add(e);damages.Add(before-e.Health);}
+            if (Hit(e, s, kind, damage))
+            {
+                if (!hit)
+                    CombatAudio.LungeHit(e.transform.position);
+                hit = true;
+                struck.Add(e);
+                damages.Add(before - e.Health);
+            }
         }
         if(struck.Count>1)CascadeArea(s,struck.ToArray(),damage,damages.ToArray());
         return hit;

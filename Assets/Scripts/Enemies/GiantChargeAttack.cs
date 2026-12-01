@@ -8,7 +8,6 @@ public sealed class GiantChargeAttack : CombatEnemy
     internal const int MaxHealth = 100;
     internal const int SprintDamage = 5;
     internal const int JumpDamage = 7;
-    private const float JumpCooldown = 3.5f;
     private const float JumpRange = 8f;
     private const float JumpTakeoff = 0.52f;
     private const float JumpLanding = 1.53f;
@@ -16,6 +15,7 @@ public sealed class GiantChargeAttack : CombatEnemy
     private const float ContactRadius = 1.25f;
     private const float RecoveryDuration = 0.48f;
     private const float LoopEntryFraction = 0.15f;
+    private const byte LegacyCooldownPhase = 3;
 
     [Header("Model and animation")]
     [SerializeField] private Transform visual;
@@ -32,15 +32,14 @@ public sealed class GiantChargeAttack : CombatEnemy
     [SerializeField, Min(0.05f)] private float windupDuration = 1.2f;
     [SerializeField, Min(0.05f)] private float chargeDuration = 3f;
     [SerializeField, Min(0f)] private float chargeSpeed = 7.7f;
-    [SerializeField, Min(0f)] private float cooldown = 4f;
     [SerializeField, Min(0f)] private float detectionRange = 18f;
-    [SerializeField, Min(0f)] private float initialDelay = 1.5f;
     [SerializeField] private bool automaticAttack = true;
     [Header("Presentation")]
     [SerializeField, Min(0.1f)] private float auraRadius = 2.1f;
     [SerializeField, Min(0.05f)] private float animationSpeed = 1f;
 
-    internal enum Phase : byte { Idle, Windup, Charge, Cooldown, Recovery, Dead, Jump }
+    // Value 3 was sent by older hosts during the attack cooldown.
+    internal enum Phase : byte { Idle = 0, Windup = 1, Charge = 2, Recovery = 4, Dead = 5, Jump = 6 }
     internal struct State
     {
         internal Phase Phase;
@@ -63,9 +62,9 @@ public sealed class GiantChargeAttack : CombatEnemy
     private GiantJumpVfx jumpEffects;
     private EnemyDamageFeedback damageFeedback;
     private CharacterWhiteFlash hitFlash;
-    private Transform leftFoot, rightFoot, chest;
+    private Transform leftFoot, rightFoot, leftToes, rightToes, chest;
     private Vector3 visualRestPosition, direction;
-    private float phaseStarted, nextAttack;
+    private float phaseStarted;
     private Phase phase;
     private State remote;
     private bool hasRemote;
@@ -77,7 +76,7 @@ public sealed class GiantChargeAttack : CombatEnemy
     private bool windupSoundPlayed;
     private int sprintStep = -1;
     private Vector3 jumpStart, jumpTarget;
-    private bool jumpNext, jumpLanded, jumpSoundPlayed;
+    private bool jumpLanded, jumpSoundPlayed;
     private uint jumpImpact, displayedJumpImpact;
 
     private bool IsReplica => session != null && session.InMatch && !session.IsHost;
@@ -118,6 +117,8 @@ public sealed class GiantChargeAttack : CombatEnemy
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+        leftToes = animator.GetBoneTransform(HumanBodyBones.LeftToes);
+        rightToes = animator.GetBoneTransform(HumanBodyBones.RightToes);
         chest = animator.GetBoneTransform(HumanBodyBones.Chest);
         visualRestPosition = visual.localPosition;
         effects = new GiantChargeVfx(transform, effectMaterial, auraRadius);
@@ -140,7 +141,6 @@ public sealed class GiantChargeAttack : CombatEnemy
         var output = AnimationPlayableOutput.Create(graph, "Gigante", animator);
         output.SetSourcePlayable(mixer);
         graph.Play();
-        nextAttack = Time.time + initialDelay;
     }
 
     private AnimationClipPlayable ConnectPose(AnimationClip clip, int input)
@@ -171,10 +171,12 @@ public sealed class GiantChargeAttack : CombatEnemy
         switch (phase)
         {
             case Phase.Idle:
-                if (automaticAttack && now >= nextAttack)
+                if (automaticAttack && FindTarget(out var target))
                 {
-                    if (!jumpNext || !TryBeginJump(now))
-                        TryBeginAttack(now);
+                    if (jumpPose.IsValid() && Random.Range(0, 2) == 0)
+                        BeginJump(now, target);
+                    else
+                        BeginCharge(now, target);
                 }
                 break;
             case Phase.Jump:
@@ -183,9 +185,7 @@ public sealed class GiantChargeAttack : CombatEnemy
             case Phase.Windup:
                 if (!AimAtSelectedTarget())
                 {
-                    phase = Phase.Cooldown;
-                    nextAttack = now + cooldown;
-                    jumpNext = true;
+                    phase = Phase.Idle;
                     break;
                 }
                 if (now >= phaseStarted + WindupDuration)
@@ -203,16 +203,10 @@ public sealed class GiantChargeAttack : CombatEnemy
                     recoveryPoseTime = LoopTime(Mathf.Clamp(now - phaseStarted, 0f, ChargeDuration));
                     phase = Phase.Recovery;
                     phaseStarted = now;
-                    nextAttack = now + cooldown;
-                    jumpNext = true;
                 }
                 break;
             case Phase.Recovery:
                 if (now >= phaseStarted + ExitDuration)
-                    phase = Phase.Cooldown;
-                break;
-            case Phase.Cooldown:
-                if (now >= nextAttack)
                     phase = Phase.Idle;
                 break;
         }
@@ -221,31 +215,26 @@ public sealed class GiantChargeAttack : CombatEnemy
     [ContextMenu("Start charge (Play Mode)")]
     private void StartChargeFromInspector()
     {
-        if (Application.isPlaying && !IsReplica && (phase == Phase.Idle || phase == Phase.Cooldown))
-            TryBeginAttack(Time.time);
+        if (Application.isPlaying && !IsReplica && phase == Phase.Idle && FindTarget(out var target))
+            BeginCharge(Time.time, target);
     }
 
-    private bool TryBeginAttack(float now)
+    private void BeginCharge(float now, Vector3 target)
     {
-        if (now < nextAttack || (phase != Phase.Idle && phase != Phase.Cooldown))
-            return false;
-
-        if (!FindTarget(out var target))
-            return false;
         direction = transform.forward;
         AimAt(target);
         sprintSequence++;
         resolvedLocalSprintContact = false;
         phase = Phase.Windup;
         phaseStarted = now;
-        return true;
     }
 
     [ContextMenu("Start jump attack (Play Mode)")]
     private void StartJumpFromInspector()
     {
-        if (Application.isPlaying && !IsReplica)
-            TryBeginJump(Time.time);
+        if (Application.isPlaying && !IsReplica && phase == Phase.Idle && jumpPose.IsValid() &&
+            FindTarget(out var target))
+            BeginJump(Time.time, target);
     }
 
     private bool FindTarget(out Vector3 target)
@@ -257,12 +246,8 @@ public sealed class GiantChargeAttack : CombatEnemy
         return nearest <= detectionRange * detectionRange;
     }
 
-    private bool TryBeginJump(float now)
+    private void BeginJump(float now, Vector3 target)
     {
-        if (!jumpPose.IsValid() || now < nextAttack || (phase != Phase.Idle && phase != Phase.Cooldown) ||
-            !FindTarget(out var target))
-            return false;
-
         direction = transform.forward;
         AimAt(target);
         jumpStart = jumpTarget = transform.position;
@@ -278,10 +263,8 @@ public sealed class GiantChargeAttack : CombatEnemy
         }
 
         jumpLanded = false;
-        jumpNext = false;
         phase = Phase.Jump;
         phaseStarted = now;
-        return true;
     }
 
     private void AdvanceJump(float now)
@@ -293,7 +276,6 @@ public sealed class GiantChargeAttack : CombatEnemy
         {
             jumpLanded = true;
             jumpImpact++;
-            nextAttack = now + JumpCooldown;
             if (player != null && hud != null && hud.Health > 0 && IsInJumpSquare(player.transform.position))
             {
                 if (player.IsDodging)
@@ -304,7 +286,7 @@ public sealed class GiantChargeAttack : CombatEnemy
             session?.ResolvePeersInGiantJump(this);
         }
         if (elapsed >= jumpAnimation.length)
-            phase = Phase.Cooldown;
+            phase = Phase.Idle;
     }
 
     internal bool IsInJumpSquare(Vector3 point)
@@ -495,13 +477,15 @@ public sealed class GiantChargeAttack : CombatEnemy
         mixer.SetInputWeight(4, jumpWeight);
         visual.localPosition = visualRestPosition;
         graph.Evaluate(0f);
-        float lowest = float.PositiveInfinity;
-        if (leftFoot != null)
-            lowest = Mathf.Min(lowest, leftFoot.position.y - animator.leftFeetBottomHeight);
-        if (rightFoot != null)
-            lowest = Mathf.Min(lowest, rightFoot.position.y - animator.rightFeetBottomHeight);
+        float lowest = Mathf.Min(SoleHeight(leftFoot, leftToes, animator.leftFeetBottomHeight),
+            SoleHeight(rightFoot, rightToes, animator.rightFeetBottomHeight));
         if (!float.IsInfinity(lowest))
-            visual.position += Vector3.up * Mathf.Max(0f, transform.position.y + 0.02f - lowest);
+        {
+            float elapsed = progress * Duration;
+            bool airborne = phase == Phase.Jump && elapsed >= JumpTakeoff && elapsed < JumpLanding;
+            float correction = transform.position.y + 0.02f - lowest;
+            visual.position += Vector3.up * (airborne ? Mathf.Max(0f, correction) : correction);
+        }
         if (charging)
         {
             int step = Mathf.FloorToInt(Mathf.Max(0f, sprintTime) / chargeAnimation.length * 2f);
@@ -516,6 +500,13 @@ public sealed class GiantChargeAttack : CombatEnemy
             sprintStep = -1;
         effects?.Update(winding, charging, progress, WindupDuration, direction, Time.deltaTime,
             chest != null ? chest.position : transform.position + Vector3.up * 2f, leftFoot, rightFoot);
+    }
+
+    private float SoleHeight(Transform foot, Transform toes, float depth)
+    {
+        if (foot == null) return float.PositiveInfinity;
+        float ankleSole = foot.position.y - depth * animator.transform.lossyScale.y;
+        return toes != null ? Mathf.Min(ankleSole, toes.position.y - 0.12f) : ankleSole;
     }
 
     private void UpdateJumpEffects()
@@ -591,7 +582,7 @@ public sealed class GiantChargeAttack : CombatEnemy
             recoveryPoseTime = LoopTime(phase == Phase.Charge ? Mathf.Clamp01(remote.Progress) * ChargeDuration : 0f);
         remote = state;
         hasRemote = true;
-        phase = state.Phase;
+        phase = (byte)state.Phase == LegacyCooldownPhase ? Phase.Idle : state.Phase;
         Health = Mathf.Clamp(state.Health, 0, MaxHealth);
         hitSequence = state.HitSequence;
         hitHistory = state.HitHistory;

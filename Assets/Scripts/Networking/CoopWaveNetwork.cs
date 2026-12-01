@@ -70,6 +70,7 @@ internal sealed partial class CoopSession
         WaveEnemyKind.BlackNinja => 74,
         WaveEnemyKind.ArcaneEye => 70,
         WaveEnemyKind.Wizard => 118,
+        WaveEnemyKind.Archmage => ArchmageStateBytes,
         _ => -1
     };
 
@@ -98,6 +99,7 @@ internal sealed partial class CoopSession
                     case BlackNinja black: WriteBlackNinja(ref writer, black.GetState()); break;
                     case ArcaneEye eye: WriteArcaneEye(ref writer, eye.GetState()); break;
                     case Wizard wizard: WriteWizard(ref writer, wizard.GetState()); break;
+                    case Archmage archmage: WriteArchmage(ref writer, archmage.GetState()); break;
                 }
                 driver.EndSend(writer);
             }
@@ -116,6 +118,11 @@ internal sealed partial class CoopSession
         // Each actor has its own sequence and identity: several enemies of the same type are supported.
         switch (kind)
         {
+            case WaveEnemyKind.Archmage:
+                var archmage = ReadArchmage(ref reader);
+                if (!ValidArchmage(archmage)) return;
+                (waveDirector.GetOrSpawnReplica(id, kind, archmage.Position) as Archmage)?.ApplyState(archmage);
+                break;
             case WaveEnemyKind.Wizard:
                 var wizard = ReadWizard(ref reader);
                 if (!ValidEnemyPosition(wizard.Position) || !ValidEnemyPosition(wizard.Destination) ||

@@ -17,6 +17,7 @@ public sealed partial class RunUpgradeController : MonoBehaviour
     private float nextChoiceSend;
     private uint shownRevision = uint.MaxValue;
     private bool wasVisible, wasPending;
+    private int heardUpgradeRound;
     internal static RunPerkState LocalState => Local != null ? Local.State : null;
     internal static float SpeedBonus => LocalState==null?0f:
         (LocalState.Has("agility")?Buffs.agilitySpeed:0f)+(LocalState.Has("momentum")?LocalState.Runtime.Momentum*Buffs.momentumSpeedPerStack:0f);
@@ -79,6 +80,11 @@ public sealed partial class RunUpgradeController : MonoBehaviour
         if(testPreviewVisible)
         {
             panel?.SetAllUpgradesTestPreview(false);testPreviewVisible=false;shownRevision=uint.MaxValue;
+        }
+        if (State.Selected.Length > 0 && State.OfferRound > heardUpgradeRound)
+        {
+            heardUpgradeRound = State.OfferRound;
+            CombatAudio.UpgradeChosen();
         }
         bool visible = remaining > 0f && State.OfferRound > 0 && State.Selected.Length==0;
         bool pending = pendingChoice.Length > 0;

@@ -14,13 +14,15 @@ public sealed class PlayerAreaWave : MonoBehaviour
     private bool applyDamage;
     private bool damageFinished;
     private RunPerkState owner;
+    private System.Action onFirstHit;
     private readonly List<CombatEnemy> struck=new List<CombatEnemy>();
     private readonly List<int> struckDamage=new List<int>();
 
     internal bool IsActive => Time.time < startedAt + duration;
 
     internal static PlayerAreaWave Spawn(Vector3 origin, float radius, float duration, int damage,
-        float heightDifference, Material template, bool applyDamage, float progress = 0f, float vfxSpeed = 1.3f, RunPerkState owner = null)
+        float heightDifference, Material template, bool applyDamage, float progress = 0f, float vfxSpeed = 1.3f,
+        RunPerkState owner = null, System.Action onFirstHit = null)
     {
         var root = new GameObject("M2 White Shockwave");
         root.transform.position = origin;
@@ -31,6 +33,7 @@ public sealed class PlayerAreaWave : MonoBehaviour
         wave.heightDifference = Mathf.Max(0f, heightDifference);
         wave.applyDamage = applyDamage;
         wave.owner = owner;
+        wave.onFirstHit = onFirstHit;
         wave.vfxSpeed = Mathf.Max(0.1f, vfxSpeed);
         wave.startedAt = Time.time - Mathf.Clamp01(progress) * wave.duration;
         wave.candidates = applyDamage ? Object.FindObjectsByType<CombatEnemy>() : null;
@@ -66,7 +69,16 @@ public sealed class PlayerAreaWave : MonoBehaviour
                 hitEnemies.Add(enemy);
                 int before=enemy.Health;
                 bool bundleCrit=owner!=null && owner.Has("bundle") && struck.Count+1>=RunUpgradeController.Buffs.bundleTargets;
-                if(UpgradeCombat.Hit(enemy,owner,UpgradeAttackKind.Slam,damage,bundleCrit)){struck.Add(enemy);struckDamage.Add(before-enemy.Health);}
+                if (UpgradeCombat.Hit(enemy, owner, UpgradeAttackKind.Slam, damage, bundleCrit))
+                {
+                    if (struck.Count == 0)
+                    {
+                        CombatAudio.AreaHit(enemy.transform.position);
+                        onFirstHit?.Invoke();
+                    }
+                    struck.Add(enemy);
+                    struckDamage.Add(before - enemy.Health);
+                }
                 EnemyUpgradeImpulse.Apply(enemy,transform.position,RunUpgradeController.Knockback(owner),owner);
             }
             damageFinished = progress >= 1f;

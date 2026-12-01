@@ -58,9 +58,7 @@ MonoBehaviour:
   windupDuration: 1.2
   chargeDuration: 3
   chargeSpeed: 7.7
-  cooldown: 4
   detectionRange: 18
-  initialDelay: 1.5
   automaticAttack: 1
   auraRadius: 2.1
   animationSpeed: 1
@@ -72,6 +70,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 9110581262867203217}
     m_Modifications:
+    - target: {fileID: -9192093781868068140, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -2711800977812503270, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: -9192093781868068140, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -129,6 +131,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8566669253040813643, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 8740218433190507510, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: -8566669253040813643, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -137,13 +143,25 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8200387524968724769, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -8386995741076194654, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: -8200387524968724769, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8094676539821465837, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 136714511673791804, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: -8094676539821465837, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -6768623244179357991, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -5644081675920816956, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: -6768623244179357991, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -169,6 +187,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -4008619320177453569, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 8318363968228112197, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: -4008619320177453569, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -176,6 +198,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -3639250438557685593, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -6851629920370347720, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: -3639250438557685593, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -185,6 +211,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -3353550156263492969, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -5121319028589331174, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: -3353550156263492969, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -192,6 +222,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -3077189315161688576, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 3692854449467045555, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: -3077189315161688576, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -201,6 +235,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -2725178623169304142, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 5362483155339959506, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: -2725178623169304142, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -208,6 +246,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -2400384586808047615, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -5326891444451945087, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: -2400384586808047615, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -241,6 +283,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1101809651537023098, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -5760199795676473881, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: 1101809651537023098, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -253,6 +299,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1225448980196282840, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 935970683305158087, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: 1225448980196282840, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -260,6 +310,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 1963360948259005495, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4312607962893597604, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: 1963360948259005495, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -273,13 +327,25 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2455379404673369824, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -8212702318061108993, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: 2455379404673369824, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2699722336567578226, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 764436308800729139, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: 2699722336567578226, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3393531436121453568, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -534435290583948597, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: 3393531436121453568, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -293,6 +359,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3620079938913199100, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -7261356577782542427, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: 3620079938913199100, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -300,6 +370,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3973220149161484053, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 7003081640033028212, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: 3973220149161484053, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -317,6 +391,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4868566443550097314, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -117629834087442397, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
+    - target: {fileID: 4868566443550097314, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
@@ -328,6 +406,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5793030803886074397, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -7554672068726056209, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: 5793030803886074397, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -348,6 +430,10 @@ PrefabInstance:
       propertyPath: m_UpdateWhenOffscreen
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 8945561932163009868, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 6bb8678ef46e43e48b0e2c6d70a86a1a, type: 2}
     - target: {fileID: 8945561932163009868, guid: b3594d15ff6858b48b4ec1aaa63aef55, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1

@@ -61,6 +61,7 @@ public sealed class Wizard : CombatEnemy
     private Vector3 visualRest, hipRest, destination;
     private Quaternion visualRotation;
     private Phase phase = Phase.Charge;
+    private Phase? heardPhase;
     private float phaseStarted, poseChanged, previousPoseTime, whiteUntil;
     private int currentPose, previousPose;
     private bool chargeAfterTeleport, hasRemote;
@@ -337,6 +338,15 @@ public sealed class Wizard : CombatEnemy
         feedback?.Update(transform.position, Health, MaximumHealth, true);
         if (Opacity < 0.05f) feedback?.Hide();
         Animate();
+        if (heardPhase != phase)
+        {
+            heardPhase = phase;
+            if (Age < 0.3f)
+            {
+                if (phase == Phase.Charge) CombatAudio.MagicCharge(staffTip.position);
+                else if (phase == Phase.TeleportIn) CombatAudio.Teleport(transform.position);
+            }
+        }
         effects.Update(Opacity, Time.time < whiteUntil, Health > 0,
             phase == Phase.Charge ? Mathf.Clamp01(Age / ChargeDuration) : 0f, staffTip.position, orbs);
     }

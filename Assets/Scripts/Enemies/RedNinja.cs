@@ -49,7 +49,7 @@ public sealed class RedNinja : CombatEnemy
     private EnemyDamageFeedback feedback;
     private CharacterWhiteFlash hitFlash;
     private RedNinjaFire effects;
-    private Transform hand, chest, leftFoot, rightFoot;
+    private Transform hand, leftFoot, rightFoot;
     private Vector3 visualRestPosition;
     private float leftSole, rightSole;
     private PlayableGraph graph;
@@ -107,7 +107,6 @@ public sealed class RedNinja : CombatEnemy
         hitFlash = new CharacterWhiteFlash(animator.transform);
         effects = new RedNinjaFire(transform, fireMaterial, fireballShader);
         hand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
-        chest = animator.GetBoneTransform(HumanBodyBones.Chest);
         leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
         visualRestPosition = animator.transform.localPosition;
@@ -410,8 +409,7 @@ public sealed class RedNinja : CombatEnemy
             Phase.Shoot when !released => ReleaseTime - Elapsed,
             _ => 0f
         };
-        effects.Update(phase, SpellHand, chest != null ? chest.position : transform.position + Vector3.up,
-            Elapsed, chargeLeft, shotSequence, fire, firePosition, fireDirection);
+        effects.Update(phase, SpellHand, Elapsed, chargeLeft, shotSequence, fire, firePosition, fireDirection);
     }
 
     private void Animate()

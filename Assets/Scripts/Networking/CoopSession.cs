@@ -579,8 +579,8 @@ internal sealed partial class CoopSession : MonoBehaviour
             if (id == localId)
             {
                 sprintHit = hit;
-                if (hitAudio != lastLocalHitAudio && ValidMeleeAudio(hitAudio))
-                    CombatAudio.Hit(PlayerSoundPosition(position), hitAudio & 3);
+                if (hitAudio != lastLocalHitAudio && hitAudio != 0)
+                    PlayHitAudio(hitAudio, PlayerSoundPosition(position), areaOrigin);
                 lastLocalHitAudio = hitAudio;
             }
             if (id < 1 || id > MaxPlayers || id == localId || !Valid(position) || appearance >= CharacterProfiles.AppearanceCount)
@@ -590,8 +590,8 @@ internal sealed partial class CoopSession : MonoBehaviour
             var avatar = avatars[id];
             if (swingAudio != avatar.MeleeSwingAudio && ValidMeleeAudio(swingAudio))
                 CombatAudio.Swing(avatar.Object.transform.position, swingAudio & 3);
-            if (hitAudio != avatar.MeleeHitAudio && ValidMeleeAudio(hitAudio))
-                CombatAudio.Hit(avatar.Object.transform.position, hitAudio & 3);
+            if (hitAudio != avatar.MeleeHitAudio && hitAudio != 0)
+                PlayHitAudio(hitAudio, avatar.Object.transform.position, areaOrigin);
             avatar.MeleeSwingAudio = swingAudio;
             avatar.MeleeHitAudio = hitAudio;
         }
@@ -641,7 +641,33 @@ internal sealed partial class CoopSession : MonoBehaviour
     internal void RegisterMeleeHit(int strike) =>
         localMeleeHitAudio = NextMeleeAudio(localMeleeHitAudio, strike);
 
-    // Two bits identify the strike. The upper bits let snapshots deliver each sound once.
+    private const int AreaHitCue = 3;
+
+    internal void RegisterAreaHit(RunPerkState owner)
+    {
+        if (owner == RunUpgradeController.LocalState)
+        {
+            RegisterMeleeHit(AreaHitCue);
+            return;
+        }
+
+        foreach (var peer in peers.Values)
+        {
+            if (peer.Perks != owner)
+                continue;
+            peer.MeleeHitAudio = NextMeleeAudio(peer.MeleeHitAudio, AreaHitCue);
+            return;
+        }
+    }
+
+    private static void PlayHitAudio(byte cue, Vector3 position, Vector3 areaOrigin)
+    {
+        int kind = cue & 3;
+        if (kind == AreaHitCue) CombatAudio.AreaHit(areaOrigin);
+        else CombatAudio.Hit(position, kind);
+    }
+
+    // Two bits identify the sound. The upper bits let snapshots deliver each sound once.
     private static byte NextMeleeAudio(byte previous, int strike) =>
         (byte)(((previous >> 2) % 63 + 1) << 2 | strike);
 
@@ -1004,6 +1030,8 @@ internal sealed partial class CoopSession : MonoBehaviour
         if(avatar.LungeSequence!=lungeSequence){
             avatar.LungeSequence=lungeSequence;
             if(lungeSequence!=0 && lungeProgress<1f && localMelee!=null){
+                if (lungeProgress < 0.5f)
+                    CombatAudio.PlayerLunge(PlayerSoundPosition(position));
                 localMelee.PlayLungeAnimation(avatar.Object.GetComponentInChildren<Animator>(),lungeProgress);
                 avatar.Object.transform.rotation=Quaternion.Euler(0f,lungeYaw,0f);avatar.WhiteFlash.Pulse();
             }

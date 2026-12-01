@@ -44,7 +44,6 @@ public sealed class WorldMenuPresentation : MonoBehaviour
     private bool fullscreen;
     private float entrance = -1f;
     private const string MotionKey = "Purgatory.Menu.ReducedMotion";
-    private const string VolumeKey = "Purgatory.Audio.Volume";
     private const string FullscreenKey = "Purgatory.Display.Fullscreen";
 
     private void Start()
@@ -68,7 +67,6 @@ public sealed class WorldMenuPresentation : MonoBehaviour
         var introObject = GameObject.Find("Active Creators Intro");
         intro = introObject != null ? introObject.transform : null;
         reducedMotion = PlayerPrefs.GetInt(MotionKey, 0) != 0;
-        AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
         fullscreen = PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) != 0;
         Screen.fullScreen = fullscreen;
 
@@ -95,8 +93,12 @@ public sealed class WorldMenuPresentation : MonoBehaviour
         actions.Find("Credits").GetComponent<Button>().onClick.AddListener(() => Open(credits));
         settings.Find("Back").GetComponent<Button>().onClick.AddListener(CloseExtra);
         credits.Find("Back").GetComponent<Button>().onClick.AddListener(CloseExtra);
-        settings.Find("Volume Minus").GetComponent<Button>().onClick.AddListener(() => ChangeVolume(-0.1f));
-        settings.Find("Volume Plus").GetComponent<Button>().onClick.AddListener(() => ChangeVolume(0.1f));
+        var volumeMinus = settings.Find("Volume Minus").GetComponent<Button>();
+        var volumePlus = settings.Find("Volume Plus").GetComponent<Button>();
+        volumeMinus.onClick.AddListener(() => ChangeVolume(-0.1f));
+        volumePlus.onClick.AddListener(() => ChangeVolume(0.1f));
+        MenuAudio.BindClick(volumeMinus);
+        MenuAudio.BindClick(volumePlus);
         settings.Find("Motion").GetComponent<Button>().onClick.AddListener(ToggleMotion);
         settings.Find("Camera Shake").GetComponent<Button>().onClick.AddListener(() =>
         {
@@ -133,9 +135,7 @@ public sealed class WorldMenuPresentation : MonoBehaviour
 
     private void ChangeVolume(float delta)
     {
-        AudioListener.volume = Mathf.Clamp01(AudioListener.volume + delta);
-        PlayerPrefs.SetFloat(VolumeKey, AudioListener.volume);
-        PlayerPrefs.Save();
+        MenuAudio.MasterVolume += delta;
         RefreshSettings();
     }
 
@@ -149,7 +149,7 @@ public sealed class WorldMenuPresentation : MonoBehaviour
 
     private void RefreshSettings()
     {
-        settings.Find("Volume Value").GetComponent<Text>().text = Mathf.RoundToInt(AudioListener.volume * 100f) + "%";
+        settings.Find("Volume Value").GetComponent<Text>().text = Mathf.RoundToInt(MenuAudio.MasterVolume * 100f) + "%";
         settings.Find("Motion/Label").GetComponent<Text>().text = "REDUCED MOTION     " + (reducedMotion ? "ON" : "OFF");
         settings.Find("Camera Shake/Label").GetComponent<Text>().text = "CAMERA SHAKE     " + (GameplayHud.CameraShakeEnabled ? "ON" : "OFF");
         settings.Find("Fullscreen/Label").GetComponent<Text>().text = "FULLSCREEN     " + (fullscreen ? "ON" : "OFF");

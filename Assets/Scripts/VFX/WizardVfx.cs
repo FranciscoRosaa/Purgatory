@@ -113,13 +113,17 @@ internal sealed class WizardVfx
         for (int i = 0; i < orbs.Length; i++)
         {
             bool flying = alive && state[i].Status == Wizard.OrbStatus.Flying;
+            bool newOrb = shownIds[i] != state[i].Id;
+            if (flying && newOrb && state[i].Age < 0.3f)
+                CombatAudio.MagicCast(staff);
             Show(orbs[i], flying, state[i].Position, 0.9f);
             lights[i].enabled = flying;
             lights[i].transform.position = state[i].Position;
             if (flying && emit) Glow(state[i].Position, 1.65f, 0.14f);
             if (alive && state[i].Status == Wizard.OrbStatus.Impact &&
-                (shownIds[i] != state[i].Id || shownStatus[i] != state[i].Status))
+                (newOrb || shownStatus[i] != state[i].Status))
             {
+                CombatAudio.MagicImpact(state[i].Position);
                 for (int p = 0; p < 16; p++)
                     GiantChargeVfx.Emit(glow, state[i].Position, Random.insideUnitSphere * 3.4f,
                         new Color(1.5f, 1.25f, 2f, 0.7f), Random.Range(0.15f, 0.5f), Random.Range(0.15f, 0.35f));

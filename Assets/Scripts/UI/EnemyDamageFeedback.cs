@@ -26,6 +26,7 @@ internal sealed class EnemyDamageFeedback
     private readonly float heightOffset;
     private readonly List<FloatingHit> hits = new List<FloatingHit>();
     private float nextSide = 1f;
+    private bool wasAlive;
 
     internal EnemyDamageFeedback(RectTransform canvas, Camera camera, string enemyName = "LungeMan", float heightOffset = 0f)
     {
@@ -110,6 +111,10 @@ internal sealed class EnemyDamageFeedback
 
     internal void Update(Vector3 position, int health, int maxHealth, bool hasTakenDamage)
     {
+        if (wasAlive && health <= 0)
+            CombatAudio.EnemyDown(position);
+        wasAlive = health > 0;
+
         if (root == null)
             return;
 

@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 8419030029191355035}
   - component: {fileID: 4028666037746907957}
   m_Layer: 0
-  m_Name: GiantKing
+  m_Name: Giant King
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -46,12 +46,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea0683a588d505c43ba15155ebbec7d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GiantKing
-  displayName: GIGANTE REI
+  displayName: GIANT KING
   maxHealth: 1200
-  chaseSpeed: 2.1
+  chaseSpeed: 4.8
   stopDistance: 2.8
   skillRange: 24
-  skillCooldown: 2.8
   visual: {fileID: 1998684405012604248}
   animator: {fileID: 5574590151148863266}
   idleAnimation: {fileID: 7994627924475153551, guid: d1ede3bab3ead134bb312d4086c66f3c, type: 3}
@@ -66,9 +65,9 @@ MonoBehaviour:
   safeEdgeWidth: 4.5
   entranceDamage: 25
   sprintWindup: 1.2
-  sprintDuration: 3
-  sprintDistance: 10
-  rageSprintDistance: 20
+  sprintDuration: 1.2
+  sprintDistance: 17
+  rageSprintDistance: 25
   contactRadius: 1.65
   sprintDamage: 12
   jumpRange: 14
@@ -89,7 +88,6 @@ MonoBehaviour:
   rageHealthFraction: 0.5
   rageDuration: 2.2
   rageDamageMultiplier: 1.5
-  rageCooldownMultiplier: 0.7
   rageWarningMultiplier: 0.8
   walkableGround: []
   movementBoundary: {fileID: 0}

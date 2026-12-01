@@ -29,6 +29,24 @@ internal sealed partial class CoopSession
             if(avatars.TryGetValue(peer.Id,out var avatar)){avatar.SprintHit=peer.SprintHit;avatar.WhiteFlash.Pulse();}
         }
     }
+    internal void PushPeersFromKing(Vector3 center, Vector3 fallback)
+    {
+        if (!InMatch || !IsHost || localBlock == null) return;
+        foreach (var peer in peers.Values)
+        {
+            if (peer.Health <= 0) continue;
+            Vector3 point = ToWorld(peer.Position);
+            point.y = localBlock.position.y;
+            if (!GiantKing.RageWaveHits(center, point)) continue;
+            peer.SprintPush = GiantKing.RagePushDirection(center, point, fallback);
+            peer.SprintHit++;
+            if (avatars.TryGetValue(peer.Id, out var avatar))
+            {
+                avatar.SprintHit = peer.SprintHit;
+                avatar.WhiteFlash.Pulse();
+            }
+        }
+    }
     private static void WriteKing(ref DataStreamWriter writer,GiantKing.State state)
     {
         writer.WriteByte((byte)state.Phase);

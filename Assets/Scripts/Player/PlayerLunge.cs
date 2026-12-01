@@ -40,7 +40,7 @@ public sealed partial class PlayerMeleeCombo
         movement.SlowForAttack(0f,LungeDuration);
         movement.FlashAreaAttack();
         PlayLungeAnimation(animator);
-        CombatAudio.Swing(transform.position,0);
+        CombatAudio.PlayerLunge(transform.position);
         return true;
     }
 
@@ -79,7 +79,7 @@ public sealed partial class PlayerMeleeCombo
         var source=perks??RunUpgradeController.LocalState;
         if(source!=null){source.Runtime.Position=from;source.Runtime.Forward=forward;}
         if(!UpgradeCombat.Hit(target,source,UpgradeAttackKind.Lunge,Mathf.Max(0,lungeDamage)))return false;
-        CombatAudio.Hit(target.transform.position,0);
+        CombatAudio.LungeHit(target.transform.position);
         return true;
     }
 

@@ -12,6 +12,7 @@ internal sealed class ArcaneEyeVfx
     private readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
     private readonly Light chargeLight;
     private readonly MeshRenderer aura;
+    private ArcaneEye.Phase heardPhase;
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
     internal ArcaneEyeVfx(Transform owner, Material template)
@@ -68,6 +69,15 @@ internal sealed class ArcaneEyeVfx
     {
         root.SetActive(phase != ArcaneEye.Phase.Dead);
         if (!root.activeSelf) return;
+        if (phase != heardPhase)
+        {
+            heardPhase = phase;
+            if (age < 0.3f)
+            {
+                if (phase == ArcaneEye.Phase.Charge) CombatAudio.MagicCharge(eye);
+                else if (phase == ArcaneEye.Phase.Beam) CombatAudio.EyeBeam(origin);
+            }
+        }
         bool firing = phase == ArcaneEye.Phase.Beam;
         bool aiming = phase == ArcaneEye.Phase.Warning;
         bool falling = phase == ArcaneEye.Phase.Falling;
@@ -105,6 +115,8 @@ internal sealed class ArcaneEyeVfx
             bool showMarker = falling && i < count && age < release;
             bool showLaser = falling && i < count && age >= release && age < release + ArcaneEye.FallDuration;
             float laserAge = age - release;
+            if (showLaser && !falls[i].gameObject.activeSelf && laserAge < 0.10f)
+                CombatAudio.MagicImpact(points[i], 0.28f);
             float growth = Mathf.SmoothStep(0.05f, 1f, Mathf.Clamp01(laserAge / 0.055f));
             float fade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, ArcaneEye.FallDuration, laserAge));
             float progress = Mathf.Clamp01(age / release);

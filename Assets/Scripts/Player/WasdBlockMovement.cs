@@ -252,6 +252,7 @@ public sealed class WasdBlockMovement : MonoBehaviour
         if (characterAnimator != null && characterAnimator.HasState(0, RollState))
             characterAnimator.Play(RollState, 0, 0f);
         dashPresentation?.Begin(transform.position, direction);
+        CombatAudio.Dash(dashOrigin);
         AdvanceDash();
     }
 

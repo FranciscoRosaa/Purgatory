@@ -76,6 +76,7 @@ public sealed class LibraryHazard : MonoBehaviour
         flashStarted = Time.time - Mathf.Clamp(elapsed, 0f, FlashLead - 0.05f);
         flashing = true;
         warped = false;
+        CombatAudio.LibraryTeleport();
         if (overlay == null)
         {
             var go = new GameObject("Library hazard white flash", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));

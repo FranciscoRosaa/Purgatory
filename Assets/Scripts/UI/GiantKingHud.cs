@@ -9,7 +9,7 @@ internal sealed class GiantKingHud
     private int shownHealth=-1,shownMaximum=-1;
     internal GiantKingHud(RectTransform canvas,string name)
     {
-        root=Rect("Giant King boss HUD",canvas);
+        root=Rect(name+" boss HUD",canvas);
         root.anchorMin=new Vector2(.1f,1f);root.anchorMax=new Vector2(.9f,1f);
         root.pivot=new Vector2(.5f,1f);root.anchoredPosition=new Vector2(0f,-34f);root.sizeDelta=new Vector2(0f,94f);
         var font=canvas.GetComponentInChildren<Text>()?.font ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -52,6 +52,10 @@ internal sealed class GiantKingHud
         title.color=enraged?new Color(1f,.36f,.30f):Color.white;
         float alpha=enraged && visible ? .055f+.27f*(1f-Mathf.Clamp01(enrageAge/1.4f)) : 0f;
         rageFlash.enabled=alpha>0f;rageFlash.color=new Color(.9f,0f,.015f,alpha);
+    }
+    internal void SetTitle(string text)
+    {
+        if (title != null && title.text != text) title.text = text;
     }
     internal void Hide(){if(root!=null)root.gameObject.SetActive(false);if(rageFlash!=null)rageFlash.enabled=false;}
     internal void Dispose(){if(root!=null)Object.Destroy(root.gameObject);if(rageFlash!=null)Object.Destroy(rageFlash.gameObject);}

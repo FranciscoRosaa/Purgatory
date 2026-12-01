@@ -12,11 +12,19 @@ internal sealed class GiantJumpVfx
     private readonly Mesh square, border, craterMesh;
     private readonly Texture2D dustTexture;
     private readonly ParticleSystem dust;
+    private readonly ParticleSystem debris;
+    private readonly Mesh rock;
+    private readonly Material stone;
+    private readonly Transform impactPlane;
+    private readonly GiantGroundRing shockwave;
     private readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
+    private readonly bool boss;
     private float impactTime = float.NegativeInfinity;
+    private Vector3 impactPosition;
 
-    internal GiantJumpVfx(Transform owner, Material template)
+    internal GiantJumpVfx(Transform owner, Material template, bool boss = false)
     {
+        this.boss = boss;
         root = new GameObject("Gigante jump effects");
         root.transform.SetParent(owner, false);
         surface = new Material(template) { mainTexture = Texture2D.whiteTexture };
@@ -34,8 +42,11 @@ internal sealed class GiantJumpVfx
         outline.transform.localPosition = Vector3.up * 0.006f;
         craterMesh = CreateCrater();
         crater = CreateSurface("Impact crater", root.transform, craterMesh);
+        shockwave = new GiantGroundRing(root.transform, surface, "Landing shockwave");
 
         dust = DashPresentation.CreateWind(root.transform, dustMaterial, "Jump landing dust");
+        var dustMain = dust.main;
+        if (boss) dustMain.maxParticles = 128;
         dust.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
         var fade = dust.colorOverLifetime;
         fade.color = new Gradient
@@ -43,6 +54,39 @@ internal sealed class GiantJumpVfx
             alphaKeys = new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f),
                 new GradientAlphaKey(0.6f, 0.50f), new GradientAlphaKey(0f, 1f) }
         };
+
+        rock = CreateRock();
+        stone = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        stone.SetColor(BaseColor, new Color(0.34f, 0.27f, 0.20f));
+        debris = DashPresentation.CreateWind(root.transform, stone, "Airborne rock fragments");
+        var debrisRenderer = debris.GetComponent<ParticleSystemRenderer>();
+        debrisRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+        debrisRenderer.mesh = rock;
+        var main = debris.main;
+        main.maxParticles = boss ? 300 : 128;
+        main.gravityModifier = 1.65f;
+        var spin = debris.rotationOverLifetime;
+        spin.enabled = true;
+        spin.separateAxes = true;
+        spin.x = new ParticleSystem.MinMaxCurve(-5f, 5f);
+        spin.y = new ParticleSystem.MinMaxCurve(-4f, 4f);
+        spin.z = new ParticleSystem.MinMaxCurve(-7f, 7f);
+        var shrink = debris.sizeOverLifetime;
+        shrink.enabled = true;
+        shrink.size = new ParticleSystem.MinMaxCurve(1f,
+            new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.72f, 1f), new Keyframe(1f, 0f)));
+        var color = debris.colorOverLifetime;
+        color.enabled = false;
+        impactPlane = new GameObject("Rock bounce plane").transform;
+        impactPlane.SetParent(root.transform, false);
+        var collision = debris.collision;
+        collision.enabled = true;
+        collision.type = ParticleSystemCollisionType.Planes;
+        collision.mode = ParticleSystemCollisionMode.Collision3D;
+        collision.SetPlane(0, impactPlane);
+        collision.bounce = 0.38f;
+        collision.dampen = 0.42f;
+        collision.radiusScale = 0.35f;
         Reset();
     }
 
@@ -61,21 +105,43 @@ internal sealed class GiantJumpVfx
 
     internal void Impact(Vector3 position)
     {
+        impactPosition = position;
         crater.transform.position = position + Vector3.up * 0.025f;
+        crater.transform.localScale = boss ? new Vector3(2.4f, 1.8f, 2.4f) : Vector3.one;
         crater.enabled = true;
         impactTime = Time.time;
+        impactPlane.position = position;
+        if (!debris.isPlaying) debris.Play();
+        for (int i = 0; i < (boss ? 156 : 72); i++)
+        {
+            float angle = i * 2.399963f + Random.Range(-0.18f, 0.18f);
+            var direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            bool chunk = i < (boss ? 54 : 20);
+            float energy = boss ? 1.50f : 1f;
+            float size = chunk ? Random.Range(0.24f, 0.54f) : Random.Range(0.06f, 0.22f);
+            debris.Emit(new ParticleSystem.EmitParams
+            {
+                position = position + Vector3.up * 0.14f + direction * Random.Range(0.18f, boss ? 3f : 1.45f),
+                velocity = (direction * Random.Range(chunk ? 2f : 4f, chunk ? 5f : 9f) +
+                    Vector3.up * Random.Range(chunk ? 4f : 2f, chunk ? 7.5f : 6.5f)) * energy,
+                startSize = size * (boss ? 2.35f : 1f),
+                startLifetime = Random.Range(0.8f, boss ? 2.45f : 1.85f),
+                rotation3D = Random.insideUnitSphere * 180f
+            }, 1);
+        }
         dust.transform.position = position;
         if (!dust.isPlaying) dust.Play();
-        for (int i = 0; i < 26; i++)
+        int dustCount = boss ? 78 : 40;
+        for (int i = 0; i < dustCount; i++)
         {
-            float angle = i * Mathf.PI * 2f / 26f + Random.Range(-0.09f, 0.09f);
+            float angle = i * Mathf.PI * 2f / dustCount + Random.Range(-0.09f, 0.09f);
             var direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
             dust.Emit(new ParticleSystem.EmitParams
             {
                 position = position + Vector3.up * 0.15f + direction * Random.Range(0.28f, 0.9f),
-                velocity = direction * Random.Range(0.55f, 1.25f) + Vector3.up * Random.Range(0.22f, 0.56f),
-                startSize = Random.Range(0.40f, 0.78f),
-                startLifetime = Random.Range(1.35f, Lifetime),
+                velocity = direction * Random.Range(1.3f, boss ? 6.8f : 2.9f) + Vector3.up * Random.Range(0.24f, 0.76f),
+                startSize = Random.Range(0.55f, boss ? 2.6f : 1.14f),
+                startLifetime = Random.Range(0.85f, Lifetime),
                 startColor = new Color(0.60f, 0.48f, 0.34f, Random.Range(0.35f, 0.60f)),
                 rotation = Random.Range(0f, 360f)
             }, 1);
@@ -87,7 +153,38 @@ internal sealed class GiantJumpVfx
         float age = Time.time - impactTime;
         crater.enabled = age < Lifetime;
         if (crater.enabled)
+        {
+            if (boss)
+                crater.transform.SetPositionAndRotation(impactPosition + Vector3.up * 0.025f, Quaternion.identity);
             Tint(crater, new Color(1f, 1f, 1f, 1f - Mathf.InverseLerp(0.95f, Lifetime, age)));
+        }
+        if (boss && age < 2.5f)
+            impactPlane.position = impactPosition;
+        float waveDuration = boss ? 0.65f : 0.43f;
+        float spread = Mathf.Clamp01(age / waveDuration);
+        shockwave.Show(age < waveDuration, boss ? impactPosition : impactPlane.position, Mathf.Lerp(0.65f, boss ? 9f : 4.3f, spread),
+            new Color(0.91f, 0.66f, 0.36f, 0.64f * (1f - spread)));
+    }
+
+    private static Mesh CreateRock()
+    {
+        var points = new[]
+        {
+            new Vector3(0.12f, 0.47f, -0.11f), new Vector3(-0.13f, -0.36f, 0.08f),
+            new Vector3(0.46f, -0.09f, 0.02f), new Vector3(0.09f, 0.11f, 0.36f),
+            new Vector3(-0.43f, 0.07f, 0.11f), new Vector3(-0.12f, -0.01f, -0.40f)
+        };
+        int[] faces = { 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 2, 5, 1, 2, 3, 1, 3, 4, 1, 4, 5, 1, 5, 2 };
+        var vertices = new Vector3[faces.Length];
+        for (int i = 0; i < faces.Length; i++)
+        {
+            vertices[i] = points[faces[i]];
+            faces[i] = i;
+        }
+        var mesh = new Mesh { name = "Angular impact stone", vertices = vertices, triangles = faces };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     private MeshRenderer CreateSurface(string name, Transform parent, Mesh mesh)
@@ -189,6 +286,8 @@ internal sealed class GiantJumpVfx
         crater.enabled = false;
         impactTime = float.NegativeInfinity;
         dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        debris.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        shockwave.Hide();
     }
 
     internal void Dispose()
@@ -200,5 +299,64 @@ internal sealed class GiantJumpVfx
         Object.Destroy(border);
         Object.Destroy(craterMesh);
         Object.Destroy(dustTexture);
+        Object.Destroy(rock);
+        Object.Destroy(stone);
+        shockwave.Dispose();
     }
+}
+
+internal sealed class GiantGroundRing
+{
+    private readonly MeshRenderer renderer;
+    private readonly Mesh mesh;
+    private readonly MaterialPropertyBlock tint = new MaterialPropertyBlock();
+    private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+    internal GiantGroundRing(Transform parent, Material material, string name)
+    {
+        var ring = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        ring.transform.SetParent(parent, false);
+        const int segments = 48;
+        var vertices = new Vector3[(segments + 1) * 3];
+        var colors = new Color[vertices.Length];
+        var triangles = new int[segments * 12];
+        for (int i = 0; i <= segments; i++)
+        {
+            float angle = i * 2f * Mathf.PI / segments;
+            var radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            int row = i * 3;
+            vertices[row] = radial * 0.81f;
+            vertices[row + 1] = radial * 0.94f;
+            vertices[row + 2] = radial;
+            colors[row] = colors[row + 2] = new Color(1f, 1f, 1f, 0f);
+            colors[row + 1] = Color.white;
+            if (i == segments) continue;
+            for (int j = 0; j < 2; j++)
+            {
+                int at = i * 12 + j * 6, v = row + j;
+                triangles[at] = v; triangles[at + 1] = v + 1; triangles[at + 2] = v + 4;
+                triangles[at + 3] = v; triangles[at + 4] = v + 4; triangles[at + 5] = v + 3;
+            }
+        }
+        mesh = new Mesh { name = name, vertices = vertices, colors = colors, triangles = triangles, uv = new Vector2[vertices.Length] };
+        ring.GetComponent<MeshFilter>().sharedMesh = mesh;
+        renderer = ring.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        Hide();
+    }
+
+    internal void Show(bool visible, Vector3 center, float radius, Color color)
+    {
+        renderer.enabled = visible;
+        if (!visible) return;
+        renderer.transform.SetPositionAndRotation(center + Vector3.up * 0.075f, Quaternion.identity);
+        renderer.transform.localScale = new Vector3(radius, 1f, radius);
+        tint.SetColor(BaseColor, color);
+        renderer.SetPropertyBlock(tint);
+    }
+
+    internal void Hide() => renderer.enabled = false;
+    internal void Dispose() => Object.Destroy(mesh);
 }

@@ -58,6 +58,7 @@ public sealed class LungeMan : CombatEnemy
     private uint hitSequence, displayedHitSequence;
     private ulong hitHistory;
     private PlayableGraph poseGraph;
+    private CapeMotion capeMotion;
     private AnimationMixerPlayable poseMixer;
     private AnimationClipPlayable[] poses;
     private Transform leftFoot;
@@ -98,6 +99,12 @@ public sealed class LungeMan : CombatEnemy
         leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
         visualRestPosition = visual.localPosition;
+        foreach (var bone in animator.GetComponentsInChildren<Transform>(true))
+        {
+            if (bone.name != "CapeHem" || bone.parent.name != "Cape") continue;
+            capeMotion = new CapeMotion(bone.parent, bone);
+            break;
+        }
         CreatePoseGraph();
         lastPosition = transform.position;
         nextAttack = Time.time + 0.75f;
@@ -403,6 +410,7 @@ public sealed class LungeMan : CombatEnemy
         displayedMotion = Mathf.MoveTowards(displayedMotion, movement, Time.deltaTime * 7f);
         SamplePose(progress);
         KeepBootsAboveGround();
+        capeMotion?.Simulate(transform, Time.deltaTime);
         lastPosition = transform.position;
     }
 
@@ -530,6 +538,7 @@ public sealed class LungeMan : CombatEnemy
         if (lungeWind != null)
             lungeWind.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         wasLunging = false;
+        capeMotion?.Reset();
     }
 
     private void OnDestroy()
@@ -541,6 +550,90 @@ public sealed class LungeMan : CombatEnemy
     }
 
     private static Vector3 Planar(Vector3 value) => new Vector3(value.x, 0f, value.z);
+
+    private sealed class CapeMotion
+    {
+        private const float HemLengthRatio = 0.28f;
+        private readonly Transform anchor, hem;
+        private readonly Quaternion anchorRest, hemRest;
+        private readonly Vector3 capeAxis, hemAxis;
+        private Vector3 previousAnchor, middle, tip, middleVelocity, tipVelocity;
+        private bool initialized;
+
+        internal CapeMotion(Transform anchor, Transform hem)
+        {
+            this.anchor = anchor;
+            this.hem = hem;
+            anchorRest = anchor.localRotation;
+            hemRest = hem.localRotation;
+            capeAxis = hem.localPosition.normalized;
+            hemAxis = Quaternion.Inverse(hemRest) * capeAxis;
+        }
+
+        internal void Reset()
+        {
+            initialized = false;
+            middleVelocity = tipVelocity = Vector3.zero;
+            anchor.localRotation = anchorRest;
+            hem.localRotation = hemRest;
+        }
+
+        internal void Simulate(Transform actor, float deltaTime)
+        {
+            if (deltaTime <= 0f) return;
+            anchor.localRotation = anchorRest;
+            hem.localRotation = hemRest;
+            Vector3 attachment = anchor.position;
+            float length = Vector3.Distance(attachment, hem.position);
+            float hemLength = length * HemLengthRatio;
+            Vector3 back = -actor.forward;
+            if (!initialized || (attachment - previousAnchor).sqrMagnitude > 4f)
+            {
+                middle = Behind(attachment, attachment + Vector3.down, back, length);
+                tip = Behind(middle, middle + Vector3.down, back, hemLength);
+                middleVelocity = tipVelocity = Vector3.zero;
+                previousAnchor = attachment;
+                initialized = true;
+            }
+
+            // Simulate in world space so the cape keeps its momentum as the shoulders move.
+            float elapsed = Mathf.Min(deltaTime, 0.05f);
+            int steps = Mathf.CeilToInt(elapsed / 0.008f);
+            float step = elapsed / steps;
+            float drag = Mathf.Exp(-5f * step);
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector3 shoulder = Vector3.Lerp(previousAnchor, attachment, (float)i / steps);
+                Vector3 oldMiddle = middle;
+                Vector3 oldTip = tip;
+                middle += middleVelocity * step + Physics.gravity * (step * step);
+                tip += tipVelocity * step + Physics.gravity * (step * step);
+                middle = Behind(shoulder, middle, back, length);
+                tip = Behind(middle, tip, back, hemLength);
+                middleVelocity = Vector3.ClampMagnitude((middle - oldMiddle) / step * drag, 12f);
+                tipVelocity = Vector3.ClampMagnitude((tip - oldTip) / step * drag, 12f);
+            }
+            previousAnchor = attachment;
+
+            anchor.rotation = Quaternion.FromToRotation(anchor.TransformDirection(capeAxis), middle - attachment) * anchor.rotation;
+            hem.rotation = Quaternion.FromToRotation(hem.TransformDirection(hemAxis), tip - middle) * hem.rotation;
+        }
+
+        private static Vector3 Behind(Vector3 origin, Vector3 point, Vector3 back, float length)
+        {
+            Vector3 direction = (point - origin).normalized;
+            float clearance = Vector3.Dot(direction, back);
+            // Keep the fabric just clear of the armour while allowing it to hang down.
+            const float minimumBehind = 0.16f;
+            if (clearance < minimumBehind)
+            {
+                Vector3 alongBackPlane = Vector3.ProjectOnPlane(direction, back).normalized;
+                if (alongBackPlane.sqrMagnitude < 0.001f) alongBackPlane = Vector3.down;
+                direction = alongBackPlane * Mathf.Sqrt(1f - minimumBehind * minimumBehind) + back * minimumBehind;
+            }
+            return origin + direction * length;
+        }
+    }
 
     private sealed class LungeWarning
     {

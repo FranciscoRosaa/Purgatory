@@ -27,6 +27,7 @@ public sealed class KeybindSettingsPanel : MonoBehaviour
         var template=settings.Find("Fullscreen");var go=Instantiate(template.gameObject,settings,false);go.name="Controls";
         var rect=(RectTransform)go.transform;rect.anchoredPosition=new Vector2(0,-188);rect.sizeDelta=new Vector2(588,40);
         var button=go.GetComponent<Button>();button.onClick=new Button.ButtonClickedEvent();button.onClick.AddListener(Show);
+        MenuAudio.BindClick(button);
         go.GetComponentInChildren<Text>(true).text="CONTROLS / KEYBINDS";
         var back=(RectTransform)settings.Find("Back");back.anchoredPosition=new Vector2(0,-242);back.sizeDelta=new Vector2(588,48);
     }
@@ -87,5 +88,12 @@ public sealed class KeybindSettingsPanel : MonoBehaviour
     private static Text TextAt(Transform parent,string text,Vector2 position,Vector2 size,int fontSize,Color color)
     {var r=Rect(text,parent,position+Vector2.right*size.x*.5f,size);var t=r.gameObject.AddComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");t.text=text;t.fontSize=fontSize;t.color=color;t.alignment=TextAnchor.MiddleLeft;t.raycastTarget=false;return t;}
     private static Button ButtonAt(Transform parent,string name,Vector2 position,Vector2 size,UnityEngine.Events.UnityAction action)
-    {var r=Rect(name,parent,position,size);r.gameObject.AddComponent<Image>().color=new Color(.17f,.24f,.27f);var b=r.gameObject.AddComponent<Button>();var nav=b.navigation;nav.mode=Navigation.Mode.None;b.navigation=nav;b.onClick.AddListener(action);var t=TextAt(r,name,new Vector2(-size.x*.5f,0),size,18,Paper);t.alignment=TextAnchor.MiddleCenter;return b;}
+    {
+        var r=Rect(name,parent,position,size);r.gameObject.AddComponent<Image>().color=new Color(.17f,.24f,.27f);
+        var b=r.gameObject.AddComponent<Button>();var nav=b.navigation;nav.mode=Navigation.Mode.None;b.navigation=nav;
+        b.onClick.AddListener(action);
+        MenuAudio.BindClick(b);
+        var t=TextAt(r,name,new Vector2(-size.x*.5f,0),size,18,Paper);t.alignment=TextAnchor.MiddleCenter;
+        return b;
+    }
 }

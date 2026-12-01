@@ -4,24 +4,35 @@ internal sealed class GiantChargeVfx
 {
     private readonly Transform actor;
     private readonly GameObject root;
-    private readonly InwardChargeSmoke smoke;
-    private readonly ParticleSystem dust;
-    private readonly Material material;
+    private readonly ParticleSystem dust, streaks;
+    private readonly Material material, ringMaterial;
+    private readonly GiantGroundRing windupRing, launchRing;
     private readonly Texture2D texture;
-    private Vector3 lastDust;
-    private float dustDistance;
-    private bool wasCharging;
+    private readonly float radius;
+    private Vector3 lastDust, launchPoint;
+    private float dustDistance, streakBudget, launchTime = float.NegativeInfinity;
+    private bool wasCharging, wasWinding;
 
     internal GiantChargeVfx(Transform actor, Material template, float radius)
     {
         this.actor = actor;
+        this.radius = radius;
         root = new GameObject("Gigante Sprint VFX");
         root.transform.SetParent(actor, false);
         texture = SmokeTexture();
         material = new Material(template) { mainTexture = texture };
         material.SetColor("_BaseColor", Color.white);
-        smoke = new InwardChargeSmoke(root.transform, material, radius);
         dust = CreateCloud(root.transform, material, "Footstep dust", 40);
+        streaks = DashPresentation.CreateWind(root.transform, material, "Sprint pressure streaks");
+        var settings = streaks.main;
+        settings.maxParticles = 128;
+        var renderer = streaks.GetComponent<ParticleSystemRenderer>();
+        renderer.lengthScale = 3.5f;
+        renderer.velocityScale = 0.24f;
+        ringMaterial = new Material(template) { mainTexture = Texture2D.whiteTexture };
+        ringMaterial.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+        windupRing = new GiantGroundRing(root.transform, ringMaterial, "Sprint charge pressure ring");
+        launchRing = new GiantGroundRing(root.transform, ringMaterial, "Sprint launch burst");
     }
 
     internal static ParticleSystem CreateCloud(Transform parent, Material material, string name, int capacity)
@@ -45,7 +56,7 @@ internal sealed class GiantChargeVfx
     internal void Update(bool winding, bool charging, float progress, float windupDuration, Vector3 direction, float deltaTime,
         Vector3 chest, Transform leftFoot, Transform rightFoot)
     {
-        smoke.Update(chest, actor.position.y, winding ? (1f - progress) * windupDuration : 0f, progress, deltaTime);
+        UpdateWindup(winding, charging, progress, windupDuration, direction, deltaTime, chest);
 
         if (charging)
         {
@@ -70,6 +81,57 @@ internal sealed class GiantChargeVfx
         }
         wasCharging = charging;
     }
+
+    private void UpdateWindup(bool winding, bool charging, float progress, float duration,
+        Vector3 direction, float dt, Vector3 chest)
+    {
+        float build = Mathf.SmoothStep(0f, 1f, progress);
+        float sweep = Mathf.Repeat(progress * 2.3f, 1f);
+        windupRing.Show(winding, actor.position, radius * Mathf.Lerp(1.35f, 0.58f, sweep),
+            new Color(1f, 0.63f, 0.26f, Mathf.Sin(sweep * Mathf.PI) * Mathf.Lerp(0.32f, 0.88f, build)));
+
+        if (winding)
+        {
+            streakBudget += dt * Mathf.Lerp(20f, 95f, build);
+            int count = Mathf.Min(16, Mathf.FloorToInt(streakBudget));
+            streakBudget -= count;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                var radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                var tangent = Vector3.Cross(Vector3.up, radial);
+                Vector3 start = actor.position + radial * radius * Random.Range(0.62f, 1.22f);
+                start.y = Mathf.Lerp(actor.position.y + 0.09f, chest.y, Random.value * 0.46f);
+                Vector3 velocity = tangent * Mathf.Lerp(1.5f, 4.8f, build) - radial * (0.6f + build)
+                    + Vector3.up * Random.Range(0.35f, 1.65f);
+                Emit(streaks, start, velocity, new Color(1f, 0.74f, 0.39f, Mathf.Lerp(0.44f, 0.92f, build)),
+                    Random.Range(0.16f, 0.32f), Mathf.Min(Random.Range(0.17f, 0.36f), 0.1f + (1f - progress) * duration));
+            }
+        }
+        else streakBudget = 0f;
+
+        if (charging && !wasCharging && wasWinding)
+        {
+            launchTime = Time.time;
+            launchPoint = lastWindupPosition;
+            for (int i = 0; i < 26; i++)
+            {
+                var radial = Quaternion.Euler(0f, i * 360f / 26f, 0f) * Vector3.forward;
+                var velocity = radial * Random.Range(2f, 5.5f) - direction * 2.6f + Vector3.up * 0.45f;
+                Emit(streaks, launchPoint + radial * 0.8f + Vector3.up * Random.Range(0.1f, 0.9f),
+                    velocity, new Color(1f, 0.81f, 0.54f, 0.92f), Random.Range(0.16f, 0.38f),
+                    Random.Range(0.18f, 0.39f));
+            }
+        }
+        if (winding) lastWindupPosition = actor.position;
+        wasWinding = winding;
+        float age = Time.time - launchTime;
+        float fade = Mathf.Clamp01(age / 0.37f);
+        launchRing.Show(age < 0.37f, launchPoint, radius * Mathf.Lerp(0.5f, 1.9f, fade),
+            new Color(1f, 0.76f, 0.46f, 0.82f * (1f - fade)));
+    }
+
+    private Vector3 lastWindupPosition;
 
     private void EmitFootDust(Transform foot, Vector3 direction)
     {
@@ -114,16 +176,22 @@ internal sealed class GiantChargeVfx
 
     internal void Reset()
     {
-        smoke.Clear();
+        streaks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        dustDistance = 0f;
-        wasCharging = false;
+        windupRing.Hide();
+        launchRing.Hide();
+        dustDistance = streakBudget = 0f;
+        launchTime = float.NegativeInfinity;
+        wasCharging = wasWinding = false;
     }
 
     internal void Dispose()
     {
         Object.Destroy(material);
+        Object.Destroy(ringMaterial);
         Object.Destroy(texture);
+        windupRing.Dispose();
+        launchRing.Dispose();
         Object.Destroy(root);
     }
 }

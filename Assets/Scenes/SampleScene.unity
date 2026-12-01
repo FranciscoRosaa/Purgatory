@@ -9487,6 +9487,8 @@ MonoBehaviour:
     prefab: {fileID: 8903863179039023819, guid: 03e70f00cd0a5a34d88b6f5daeda3b98, type: 3}
   - enemy: 7
     prefab: {fileID: 883447699518491143, guid: 41190b216a4886948a586591ca33892d, type: 3}
+  - enemy: 8
+    prefab: {fileID: 194587332004518433, guid: 3bb3ef14032d40e49ad9e03a12f8dd20, type: 3}
   waves:
   - name: 1
     delayBeforeStart: 2
@@ -9515,7 +9517,7 @@ MonoBehaviour:
     - enemy: 3
       count: 3
     legacySubWaves: []
-  - name: Gigante Rei - Boss
+  - name: Giant King - Boss
     delayBeforeStart: 5
     maxConcurrentEnemies: 1
     enemies:
@@ -9575,11 +9577,11 @@ MonoBehaviour:
     - enemy: 6
       count: 3
     legacySubWaves: []
-  - name: Wizard - Boss
+  - name: Archmage - Boss
     delayBeforeStart: 6
     maxConcurrentEnemies: 1
     enemies:
-    - enemy: 4
+    - enemy: 8
       count: 1
     legacySubWaves: []
   startAutomatically: 1
@@ -33712,7 +33714,7 @@ GameObject:
   - component: {fileID: 1819572063}
   - component: {fileID: 1819572062}
   m_Layer: 0
-  m_Name: Gigante Rei
+  m_Name: Giant King
   m_TagString: Untagged
   m_Icon: {fileID: 2800000, guid: 9043515ff9ea48c459b64ffff5a09d3e, type: 3}
   m_NavMeshLayer: 0
@@ -33753,12 +33755,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea0683a588d505c43ba15155ebbec7d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GiantKing
-  displayName: GIGANTE REI
+  displayName: GIANT KING
   maxHealth: 1200
-  chaseSpeed: 2.1
+  chaseSpeed: 4.8
   stopDistance: 2.8
   skillRange: 24
-  skillCooldown: 2.8
   visual: {fileID: 713793936}
   animator: {fileID: 713793935}
   idleAnimation: {fileID: 7994627924475153551, guid: d1ede3bab3ead134bb312d4086c66f3c, type: 3}
@@ -33773,9 +33774,9 @@ MonoBehaviour:
   safeEdgeWidth: 4.5
   entranceDamage: 25
   sprintWindup: 1.2
-  sprintDuration: 3
-  sprintDistance: 10
-  rageSprintDistance: 20
+  sprintDuration: 1.2
+  sprintDistance: 17
+  rageSprintDistance: 25
   contactRadius: 1.65
   sprintDamage: 12
   jumpRange: 14
@@ -33796,7 +33797,6 @@ MonoBehaviour:
   rageHealthFraction: 0.5
   rageDuration: 2.2
   rageDamageMultiplier: 1.5
-  rageCooldownMultiplier: 0.7
   rageWarningMultiplier: 0.8
   walkableGround: []
   movementBoundary: {fileID: 0}

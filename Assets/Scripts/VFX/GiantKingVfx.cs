@@ -12,56 +12,103 @@ internal sealed class GiantKingVfx
     private sealed class Stone
     {
         internal Warning Warning;
-        internal Transform Rock;
+        internal Transform Base, Rock;
         internal bool DustEmitted;
     }
+    private sealed class RageSkin
+    {
+        internal Renderer Renderer;
+        internal Material[] Original, Heated;
+    }
+    private sealed class SprintGhost
+    {
+        internal MeshRenderer Renderer;
+        internal Mesh Mesh;
+        internal Vector3 Position;
+        internal Quaternion Rotation;
+        internal float Started = float.NegativeInfinity;
+    }
+
+    private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+    private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
     private readonly Transform actor;
     private readonly GameObject root,rage;
-    private readonly Material surface,rockMaterial,glowMaterial,smokeMaterial;
-    private readonly Mesh square,border,rockMesh;
+    private readonly Material surface,rockMaterial,smokeMaterial;
+    private readonly Mesh square,border,rockMesh,crackMesh;
     private readonly Warning entrance;
     private readonly List<Stone> stones=new List<Stone>();
-    private readonly LineRenderer ring;
-    private readonly Transform leftEye,rightEye;
+    private readonly Renderer[] model;
+    private readonly List<RageSkin> skins = new List<RageSkin>();
+    private readonly Dictionary<Material, Material> heatedMaterials = new Dictionary<Material, Material>();
     private readonly Light rageLight;
-    private readonly ParticleSystem dust,embers;
+    private readonly ParticleSystem dust, embers, aura, speedLines, blurredWake, chips;
+    private readonly GiantGroundRing[] roarWaves;
+    private readonly MeshRenderer slamCracks;
+    private readonly Transform[] slamSlabs = new Transform[12];
+    private readonly List<SprintGhost> sprintGhosts = new List<SprintGhost>(3);
+    private readonly SkinnedMeshRenderer sprintBody;
     private readonly Texture2D smokeTexture;
     private readonly MaterialPropertyBlock tint=new MaterialPropertyBlock();
-    private bool wasRaged;
-    private float emberBudget;
+    private bool rageVisible;
+    private float auraBudget, sprintBudget;
+    private float slamTime = float.NegativeInfinity;
+    private float nextGhostAt;
+    private int nextGhost;
+    private Vector3 slamCenter;
 
-    internal GiantKingVfx(Transform actor,Material template)
+    internal GiantKingVfx(Transform actor,Material template,Renderer[] model)
     {
         this.actor=actor;
+        this.model = model;
         root=new GameObject("Giant King effects");root.transform.SetParent(actor,false);
         surface=new Material(template){name="King warnings",mainTexture=Texture2D.whiteTexture};
         surface.SetColor("_BaseColor",Color.white);surface.SetFloat("_Cull",(float)CullMode.Off);
         rockMaterial=new Material(Shader.Find("Universal Render Pipeline/Lit")){name="King stone"};
         rockMaterial.color=new Color(.32f,.29f,.27f);rockMaterial.SetFloat("_Smoothness",.08f);
-        glowMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit")){name="King red aura"};
-        glowMaterial.color=new Color(3f,.015f,.008f);
-        square=Square(false);border=Square(true);rockMesh=Rock();
+        square=Square(false);border=Square(true);rockMesh=Rock();crackMesh=Cracks();
         entrance=MakeWarning("Arena entrance warning");
         smokeTexture=GiantChargeVfx.SmokeTexture();
         smokeMaterial=new Material(surface){name="King dust",mainTexture=smokeTexture};
-        dust=GiantChargeVfx.CreateCloud(root.transform,smokeMaterial,"Pillar eruption dust",240);
+        dust=GiantChargeVfx.CreateCloud(root.transform,smokeMaterial,"Pillar eruption dust",260);
+        chips = DashPresentation.CreateWind(root.transform, rockMaterial, "Pillar flying shards");
+        var chipMain = chips.main;
+        chipMain.maxParticles = 210;
+        chipMain.gravityModifier = 1.65f;
+        var chipRenderer = chips.GetComponent<ParticleSystemRenderer>();
+        chipRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+        chipRenderer.mesh = rockMesh;
+        chipRenderer.sharedMaterial = rockMaterial;
+        var chipSize = chips.sizeOverLifetime;
+        chipSize.enabled = true;
+        chipSize.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+        slamCracks = Surface("Landing fractures", root.transform, crackMesh, surface);
+        for (int i = 0; i < slamSlabs.Length; i++)
+            slamSlabs[i] = Surface("Broken ground slab", root.transform, rockMesh, rockMaterial).transform;
+        speedLines = DashPresentation.CreateWind(root.transform, smokeMaterial, "Giant King speed streaks");
+        var speedRenderer = speedLines.GetComponent<ParticleSystemRenderer>();
+        speedRenderer.lengthScale = 4.8f;
+        speedRenderer.velocityScale = 0.24f;
+        blurredWake = GiantChargeVfx.CreateCloud(root.transform, smokeMaterial, "Soft sprint blur trail", 80);
+        foreach (var renderer in model)
+        {
+            if (renderer is SkinnedMeshRenderer skin && skin.sharedMesh != null &&
+                (sprintBody == null || skin.sharedMesh.vertexCount > sprintBody.sharedMesh.vertexCount))
+                sprintBody = skin;
+        }
+
         rage=new GameObject("Phase two rage");rage.transform.SetParent(root.transform,false);
-        ring=new GameObject("Red rage ring",typeof(LineRenderer)).GetComponent<LineRenderer>();
-        ring.transform.SetParent(rage.transform,false);ring.sharedMaterial=glowMaterial;
-        ring.useWorldSpace=true;ring.loop=true;ring.positionCount=96;ring.widthMultiplier=.075f;
-        ring.shadowCastingMode=ShadowCastingMode.Off;ring.receiveShadows=false;
-        leftEye=Eye("Left glowing eye");rightEye=Eye("Right glowing eye");
         rageLight=new GameObject("Rage glow",typeof(Light)).GetComponent<Light>();rageLight.transform.SetParent(rage.transform,false);
-        rageLight.type=LightType.Point;rageLight.color=new Color(1f,.015f,.005f);rageLight.range=7f;rageLight.intensity=4f;
+        rageLight.type=LightType.Point;rageLight.color=new Color(1f,.035f,.020f);rageLight.range=9f;rageLight.intensity=5f;
         rageLight.shadows=LightShadows.None;
-        embers=GiantChargeVfx.CreateCloud(rage.transform,smokeMaterial,"Red rage embers",70);
+        embers=GiantChargeVfx.CreateCloud(rage.transform,smokeMaterial,"Red rage embers",100);
+        aura = GiantChargeVfx.CreateCloud(rage.transform, smokeMaterial, "Crimson body aura", 85);
+        roarWaves = new[]
+        {
+            new GiantGroundRing(root.transform, surface, "Roar shockwave front"),
+            new GiantGroundRing(root.transform, surface, "Roar shockwave echo"),
+            new GiantGroundRing(root.transform, surface, "Roar upper wave")
+        };
         Reset();
-    }
-    private Transform Eye(string name)
-    {
-        var obj=GameObject.CreatePrimitive(PrimitiveType.Sphere);obj.name=name;obj.transform.SetParent(rage.transform,false);
-        Object.Destroy(obj.GetComponent<Collider>());obj.transform.localScale=new Vector3(.15f,.075f,.075f);
-        obj.GetComponent<MeshRenderer>().sharedMaterial=glowMaterial;return obj.transform;
     }
     private Warning MakeWarning(string name)
     {
@@ -84,7 +131,7 @@ internal sealed class GiantKingVfx
         Tint(w.Fill,Color.Lerp(new Color(.9f,.008f,.08f,.48f),new Color(1f,.003f,.055f,.84f),t));
         Tint(w.Border,new Color(1f,.01f,.035f,.95f));
     }
-    private void Tint(MeshRenderer r,Color color){tint.SetColor("_BaseColor",color);r.SetPropertyBlock(tint);}
+    private void Tint(MeshRenderer r,Color color){tint.SetColor(BaseColor,color);r.SetPropertyBlock(tint);}
     internal void UpdateEntrance(bool active,Vector3 position,Quaternion rotation,Vector2 size,float progress,bool dodgeCue)
     {
         Show(entrance,active,position,rotation,size,progress);
@@ -98,60 +145,270 @@ internal sealed class GiantKingVfx
         while(stones.Count<count)
         {
             var warning=MakeWarning("Pillar warning "+(stones.Count+1));
+            var socket = new GameObject("Fractured pillar base").transform;
+            socket.SetParent(root.transform, false);
+            var cracks = Surface("Pillar ground cracks", socket, crackMesh, surface);
+            Tint(cracks, new Color(0.13f, 0.064f, 0.035f, 0.91f));
+            for (int i = 0; i < 5; i++)
+            {
+                var facet = Surface("Raised ground around pillar", socket, rockMesh, rockMaterial).transform;
+                float angle = i * 72f;
+                facet.localRotation = Quaternion.Euler(0f, angle, i % 2 == 0 ? 13f : -10f);
+                facet.localPosition = facet.localRotation * Vector3.forward * 0.31f;
+                facet.localScale = new Vector3(0.30f, 0.29f, 0.31f);
+            }
             var rock=Surface("Rising stone pillar "+(stones.Count+1),root.transform,rockMesh,rockMaterial).transform;
-            rock.gameObject.SetActive(false);stones.Add(new Stone{Warning=warning,Rock=rock});
+            socket.gameObject.SetActive(false);
+            rock.gameObject.SetActive(false);stones.Add(new Stone{Warning=warning,Base=socket,Rock=rock});
         }
         for(int i=0;i<stones.Count;i++)
         {
             var s=stones[i];
-            if(i>=count){s.Warning.Root.SetActive(false);s.Rock.gameObject.SetActive(false);s.DustEmitted=false;continue;}
+            if(i>=count){s.Warning.Root.SetActive(false);s.Base.gameObject.SetActive(false);s.Rock.gameObject.SetActive(false);s.DustEmitted=false;continue;}
             var p=plans[i];float age=elapsed-p.ImpactAt;
             bool warning=elapsed>=p.WarningAt && age<0f;
             Show(s.Warning,warning,p.Position,Quaternion.identity,Vector2.one*size,
                 Mathf.InverseLerp(p.WarningAt,p.ImpactAt,elapsed));
             bool rock=age>=0f && age<1.35f;s.Rock.gameObject.SetActive(rock);
+            s.Base.gameObject.SetActive(rock);
             if(age<0f)s.DustEmitted=false;
             if(!rock)continue;
             float rise=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(age/.16f));
             float retreat=Mathf.InverseLerp(.8f,1.35f,age);
             float exposed=rise*(1f-retreat);
-            s.Rock.position=p.Position+Vector3.up*(-height*(1f-exposed));
-            s.Rock.rotation=Quaternion.Euler(0f,(i*137.5f)%360f,0f);
-            s.Rock.localScale=new Vector3(size*.82f,height,size*.82f);
+            var rotation = Quaternion.Euler(0f,(i*137.5f)%360f,0f);
+            s.Base.SetPositionAndRotation(p.Position + Vector3.up * 0.045f, rotation);
+            s.Base.localScale = new Vector3(size, Mathf.Max(0.08f, exposed), size);
+            s.Rock.SetPositionAndRotation(p.Position - Vector3.up * 0.24f, rotation);
+            s.Rock.localScale=new Vector3(size*.82f,Mathf.Max(0.02f, height * exposed),size*.82f);
             if(!s.DustEmitted)
             {
                 s.DustEmitted=true;
-                for(int j=0;j<12;j++)
+                if (age >= 0.20f) continue;
+                CombatAudio.KingPillar(p.Position);
+                if (!chips.isPlaying) chips.Play();
+                for(int j=0;j<18;j++)
                 {
                     float angle=j*Mathf.PI*2f/12f;var dir=new Vector3(Mathf.Sin(angle),0f,Mathf.Cos(angle));
-                    GiantChargeVfx.Emit(dust,p.Position+Vector3.up*.08f+dir*size*.3f,dir*1.8f+Vector3.up*.65f,
-                        new Color(.55f,.48f,.4f,.6f),UnityEngine.Random.Range(.5f,.9f),UnityEngine.Random.Range(.5f,.9f));
+                    GiantChargeVfx.Emit(dust,p.Position+Vector3.up*.08f+dir*size*.32f,dir*3.2f+Vector3.up*1.3f,
+                        new Color(.61f,.48f,.34f,.65f),UnityEngine.Random.Range(.7f,1.35f),UnityEngine.Random.Range(.5f,.97f));
+                    if ((j & 1) != 0) continue;
+                    chips.Emit(new ParticleSystem.EmitParams
+                    {
+                        position = p.Position + dir * (size * 0.19f) + Vector3.up * 0.12f,
+                        velocity = dir * UnityEngine.Random.Range(3f, 6f) + Vector3.up * UnityEngine.Random.Range(5f, 10f),
+                        startSize = UnityEngine.Random.Range(0.23f, 0.57f),
+                        startLifetime = UnityEngine.Random.Range(0.52f, 0.88f),
+                        rotation3D = UnityEngine.Random.insideUnitSphere * 180f
+                    }, 1);
                 }
             }
         }
     }
-    internal void UpdateRage(bool active,Vector3 head)
+    internal void BreakGround(Vector3 center)
     {
-        rage.SetActive(active);if(!active){wasRaged=false;return;}
-        float radius=2.7f+.10f*Mathf.Sin(Time.time*5f);
-        for(int i=0;i<ring.positionCount;i++)
-        {float a=i*Mathf.PI*2f/ring.positionCount;ring.SetPosition(i,actor.position+new Vector3(Mathf.Sin(a)*radius,.06f,Mathf.Cos(a)*radius));}
-        leftEye.position=head+actor.forward*.28f-actor.right*.17f+Vector3.up*.03f;
-        rightEye.position=head+actor.forward*.28f+actor.right*.17f+Vector3.up*.03f;
-        leftEye.rotation=rightEye.rotation=actor.rotation;
-        rageLight.transform.position=head;
-        rageLight.intensity=3f+Mathf.Sin(Time.time*7f)*.8f;
-        emberBudget+=Time.deltaTime*24f;
-        int count=!wasRaged?28:Mathf.Min(4,Mathf.FloorToInt(emberBudget));
-        emberBudget-=Mathf.Floor(emberBudget);
-        for(int i=0;i<count;i++)
+        slamCenter = center;
+        slamTime = Time.time;
+        slamCracks.transform.localScale = new Vector3(9f, 1f, 9f);
+    }
+
+    private void UpdateFracture()
+    {
+        float age = Time.time - slamTime;
+        slamCracks.enabled = age < 3.2f;
+        if (slamCracks.enabled)
         {
-            float angle=UnityEngine.Random.value*Mathf.PI*2f;
-            var p=actor.position+new Vector3(Mathf.Sin(angle)*1.2f,UnityEngine.Random.Range(.4f,2.8f),Mathf.Cos(angle)*1.2f);
-            GiantChargeVfx.Emit(embers,p,Vector3.up*UnityEngine.Random.Range(.6f,1.3f),new Color(.8f,.015f,.01f,.5f),
-                UnityEngine.Random.Range(.15f,.35f),UnityEngine.Random.Range(.3f,.6f));
+            slamCracks.transform.SetPositionAndRotation(slamCenter + Vector3.up * 0.049f, Quaternion.identity);
+            Tint(slamCracks, new Color(0.14f, 0.073f, 0.04f, 0.92f * (1f - Mathf.InverseLerp(2.2f, 3.2f, age))));
         }
-        wasRaged=true;
+        for (int i = 0; i < slamSlabs.Length; i++)
+        {
+            var slab = slamSlabs[i];
+            float riseAge = age - i % 3 * 0.045f;
+            bool visible = riseAge >= 0f && age < 2.8f;
+            slab.gameObject.SetActive(visible);
+            if (!visible) continue;
+            float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(riseAge / 0.17f));
+            float settle = Mathf.InverseLerp(1.6f, 2.8f, age);
+            var yaw = Quaternion.Euler(0f, i * 30f, 0f);
+            slab.SetPositionAndRotation(slamCenter + yaw * Vector3.forward * (2.1f + i % 4 * 0.53f)
+                - Vector3.up * (0.25f + settle * 0.53f), yaw * Quaternion.Euler(-22f, 0f, 0f));
+            slab.localScale = new Vector3(0.92f + i % 3 * 0.32f, 1.1f * rise, 1.44f);
+        }
+    }
+
+    internal void UpdateSprint(bool sprinting, Vector3 direction, Vector3 chest, bool enraged)
+    {
+        UpdateFracture();
+        UpdateSprintGhosts(sprinting, enraged);
+        if (!sprinting)
+        {
+            sprintBudget = 0f;
+            return;
+        }
+
+        sprintBudget += Time.deltaTime * (enraged ? 94f : 71f);
+        int count = Mathf.Min(12, Mathf.FloorToInt(sprintBudget));
+        sprintBudget -= Mathf.Floor(sprintBudget);
+        Vector3 side = Vector3.Cross(Vector3.up, direction);
+        Color streak = enraged ? new Color(1f, 0.09f, 0.025f, 0.80f) : new Color(0.96f, 0.76f, 0.44f, 0.73f);
+        for (int i = 0; i < count; i++)
+        {
+            var start = chest + side * UnityEngine.Random.Range(-2f, 2f)
+                + Vector3.up * UnityEngine.Random.Range(-1.6f, 1.35f);
+            GiantChargeVfx.Emit(speedLines, start, -direction * UnityEngine.Random.Range(11f, 18f), streak,
+                UnityEngine.Random.Range(0.16f, 0.39f), UnityEngine.Random.Range(0.16f, 0.34f));
+            if ((i & 1) == 0)
+                GiantChargeVfx.Emit(blurredWake, start - direction * 0.65f, -direction * 4f,
+                    new Color(streak.r, streak.g * 0.7f, streak.b * 0.5f, 0.26f),
+                    UnityEngine.Random.Range(1.4f, 2.2f), 0.30f);
+        }
+    }
+
+    private void UpdateSprintGhosts(bool sprinting, bool enraged)
+    {
+        const float lifetime = 0.18f;
+        float now = Time.time;
+        if (sprinting && sprintBody != null && now >= nextGhostAt)
+        {
+            if (sprintGhosts.Count == 0)
+            {
+                var ghostMaterials = new Material[sprintBody.sharedMesh.subMeshCount];
+                for (int i = 0; i < ghostMaterials.Length; i++) ghostMaterials[i] = surface;
+                for (int i = 0; i < 3; i++)
+                {
+                    var mesh = new Mesh { name = "Giant King sprint pose" };
+                    mesh.MarkDynamic();
+                    var renderer = Surface("Fading sprint silhouette", root.transform, mesh, surface);
+                    renderer.sharedMaterials = ghostMaterials;
+                    sprintGhosts.Add(new SprintGhost { Mesh = mesh, Renderer = renderer });
+                }
+            }
+            var ghost = sprintGhosts[nextGhost];
+            sprintBody.BakeMesh(ghost.Mesh);
+            ghost.Position = sprintBody.transform.position;
+            ghost.Rotation = sprintBody.transform.rotation;
+            Vector3 scale = sprintBody.transform.lossyScale;
+            Vector3 rootScale = root.transform.lossyScale;
+            ghost.Renderer.transform.localScale = new Vector3(scale.x / rootScale.x, scale.y / rootScale.y, scale.z / rootScale.z);
+            ghost.Started = now;
+            nextGhost = (nextGhost + 1) % sprintGhosts.Count;
+            nextGhostAt = now + 0.067f;
+        }
+
+        foreach (var ghost in sprintGhosts)
+        {
+            float age = now - ghost.Started;
+            ghost.Renderer.enabled = age < lifetime;
+            if (!ghost.Renderer.enabled) continue;
+            ghost.Renderer.transform.SetPositionAndRotation(ghost.Position, ghost.Rotation);
+            float alpha = Mathf.Clamp01(1f - age / lifetime) * 0.21f;
+            Tint(ghost.Renderer, enraged ? new Color(1f, 0.065f, 0.03f, alpha) : new Color(1f, 0.70f, 0.42f, alpha));
+        }
+    }
+
+    internal void UpdateRage(bool active, Vector3 chest, float roarAge)
+    {
+        SetRageSkin(active);
+        for (int i = 0; i < roarWaves.Length; i++)
+        {
+            float elapsed = roarAge - i * 0.105f;
+            float progress = Mathf.Clamp01(elapsed / 0.60f);
+            roarWaves[i].Show(active && elapsed >= 0f && elapsed < 0.60f,
+                actor.position + Vector3.up * (i == 2 ? 1.1f : i * 0.16f),
+                Mathf.Lerp(1.25f, GiantKing.RageWaveRadius, Mathf.Sqrt(progress)),
+                new Color(1f, 0.025f, 0.07f, (1f - progress) * (i == 0 ? 0.9f : 0.55f)));
+        }
+        if (!active) return;
+
+        rageLight.transform.position = chest + Vector3.up * 0.35f;
+        rageLight.intensity = 5f + Mathf.Sin(Time.time * 7f) * 0.65f;
+        auraBudget += Time.deltaTime * 52f;
+        int count = Mathf.Min(9, Mathf.FloorToInt(auraBudget));
+        auraBudget -= Mathf.Floor(auraBudget);
+        for (int i = 0; i < count; i++)
+        {
+            float angle = UnityEngine.Random.value * Mathf.PI * 2f;
+            Vector3 outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            Vector3 p = chest + outward * UnityEngine.Random.Range(0.65f, 1.3f) + Vector3.up * UnityEngine.Random.Range(-1.7f, 0.75f);
+            GiantChargeVfx.Emit(aura, p, outward * 0.32f + Vector3.up * UnityEngine.Random.Range(0.95f, 2.7f),
+                new Color(1f, 0.028f, 0.035f, 0.40f), UnityEngine.Random.Range(0.95f, 1.9f), 0.70f);
+            GiantChargeVfx.Emit(embers, p, outward * 1.0f + Vector3.up * 3f,
+                new Color(1f, 0.14f, 0.055f, 0.91f), UnityEngine.Random.Range(0.08f, 0.22f), 0.83f);
+        }
+    }
+
+    private void SetRageSkin(bool active)
+    {
+        if (rageVisible == active) return;
+        rageVisible = active;
+        rage.SetActive(active);
+        if (active && skins.Count == 0)
+        {
+            foreach (var renderer in model)
+            {
+                if (renderer == null) continue;
+                var original = renderer.sharedMaterials;
+                var heated = new Material[original.Length];
+                for (int i = 0; i < original.Length; i++)
+                {
+                    Material source = original[i];
+                    if (source == null) continue;
+                    if (!heatedMaterials.TryGetValue(source, out var material))
+                    {
+                        material = new Material(source) { name = source.name + " (Giant King rage)" };
+                        if (material.HasProperty(BaseColor))
+                        {
+                            Color color = source.GetColor(BaseColor);
+                            material.SetColor(BaseColor, color * new Color(1f, 0.47f, 0.43f, 1f));
+                        }
+                        if (material.HasProperty(EmissionColor))
+                        {
+                            material.EnableKeyword("_EMISSION");
+                            material.SetColor(EmissionColor, new Color(0.52f, 0.008f, 0.018f));
+                        }
+                        heatedMaterials.Add(source, material);
+                    }
+                    heated[i] = material;
+                }
+                skins.Add(new RageSkin { Renderer = renderer, Original = original, Heated = heated });
+            }
+        }
+        foreach (var skin in skins)
+            if (skin.Renderer != null) skin.Renderer.sharedMaterials = active ? skin.Heated : skin.Original;
+    }
+
+    private static Mesh Cracks()
+    {
+        var vertices = new List<Vector3>();
+        var indices = new List<int>();
+        var colors = new List<Color>();
+        void Segment(Vector3 start, Vector3 end, float width, float opacity)
+        {
+            var side = Vector3.Cross(Vector3.up, end - start).normalized * width;
+            int index = vertices.Count;
+            vertices.Add(start - side); vertices.Add(start + side);
+            vertices.Add(end - side * 0.55f); vertices.Add(end + side * 0.55f);
+            for (int i = 0; i < 4; i++) colors.Add(new Color(1f, 1f, 1f, opacity));
+            indices.Add(index); indices.Add(index + 1); indices.Add(index + 2);
+            indices.Add(index + 2); indices.Add(index + 1); indices.Add(index + 3);
+        }
+        for (int i = 0; i < 9; i++)
+        {
+            var direction = Quaternion.Euler(0f, i * 40f + Mathf.Sin(i * 3f) * 8f, 0f) * Vector3.forward;
+            var side = Vector3.Cross(Vector3.up, direction);
+            Vector3 middle = direction * (0.19f + i % 3 * 0.055f) + side * Mathf.Sin(i * 7f) * 0.09f;
+            Segment(direction * 0.045f, middle, 0.018f, 1f);
+            Segment(middle, direction * (0.49f + i % 2 * 0.1f), 0.012f, 0.85f);
+            Segment(middle, middle + direction * 0.15f + side * 0.14f, 0.008f, 0.75f);
+        }
+        var mesh = new Mesh { name = "Jagged ground fractures" };
+        mesh.SetVertices(vertices);
+        mesh.SetColors(colors);
+        mesh.uv = new Vector2[vertices.Count];
+        mesh.SetTriangles(indices, 0);
+        mesh.RecalculateBounds();
+        return mesh;
     }
     private static Mesh Square(bool outline)
     {
@@ -176,14 +433,34 @@ internal sealed class GiantKingVfx
     }
     internal void Reset()
     {
-        entrance.Root.SetActive(false);rage.SetActive(false);wasRaged=false;emberBudget=0f;
-        foreach(var s in stones){s.Warning.Root.SetActive(false);s.Rock.gameObject.SetActive(false);s.DustEmitted=false;}
-        dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);embers.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        entrance.Root.SetActive(false);
+        SetRageSkin(false);
+        rage.SetActive(false);
+        auraBudget = sprintBudget = 0f;
+        nextGhostAt = 0f;
+        foreach (var ghost in sprintGhosts)
+        {
+            ghost.Started = float.NegativeInfinity;
+            ghost.Renderer.enabled = false;
+        }
+        slamTime = float.NegativeInfinity;
+        UpdateFracture();
+        foreach (var wave in roarWaves) wave.Hide();
+        foreach(var s in stones){s.Warning.Root.SetActive(false);s.Base.gameObject.SetActive(false);s.Rock.gameObject.SetActive(false);s.DustEmitted=false;}
+        dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        chips.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        embers.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        aura.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        speedLines.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        blurredWake.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
     }
     internal void Dispose()
     {
         if(root!=null)Object.Destroy(root);
-        Object.Destroy(surface);Object.Destroy(rockMaterial);Object.Destroy(glowMaterial);Object.Destroy(smokeMaterial);
-        Object.Destroy(square);Object.Destroy(border);Object.Destroy(rockMesh);Object.Destroy(smokeTexture);
+        foreach (var material in heatedMaterials.Values) Object.Destroy(material);
+        foreach (var ghost in sprintGhosts) Object.Destroy(ghost.Mesh);
+        foreach (var wave in roarWaves) wave.Dispose();
+        Object.Destroy(surface);Object.Destroy(rockMaterial);Object.Destroy(smokeMaterial);
+        Object.Destroy(square);Object.Destroy(border);Object.Destroy(rockMesh);Object.Destroy(crackMesh);Object.Destroy(smokeTexture);
     }
 }
