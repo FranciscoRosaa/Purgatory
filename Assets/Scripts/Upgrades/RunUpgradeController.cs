@@ -71,6 +71,13 @@ public sealed partial class RunUpgradeController : MonoBehaviour
                 nextChoiceSend = Time.unscaledTime + .2f;
             }
         }
+        if (hud != null && hud.Health <= 0 && !preview)
+        {
+            panel?.HideForDefeat();
+            shownRevision = uint.MaxValue;
+            wasVisible = false;
+            return;
+        }
         if(preview && panel!=null)
         {
             if(!testPreviewVisible)panel.SetAllUpgradesTestPreview(true);

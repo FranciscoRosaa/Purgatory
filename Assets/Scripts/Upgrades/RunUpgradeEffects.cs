@@ -81,7 +81,8 @@ public sealed partial class RunUpgradeController
             State.Runtime.ExhaustPending=false;
             State.Runtime.ExhaustFrom=Time.time;State.Runtime.ExhaustUntil=Time.time+buffs.warCryExhaustion;
         }
-        if(!TestPreviewEnabled && !Stunned && hud!=null && hud.Health>0 && PlayerBindings.Pressed(PlayerAction.Special))
+        if(!TestPreviewEnabled && !Stunned && hud!=null && hud.Health>0 &&
+            playerMovement!=null && !playerMovement.ControlsLocked && PlayerBindings.Pressed(PlayerAction.Special))
         {
             if(replica)session.RequestSpecial();
             else ActivateSpecial(State);

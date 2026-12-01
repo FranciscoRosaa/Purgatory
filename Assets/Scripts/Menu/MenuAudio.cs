@@ -17,7 +17,12 @@ public sealed class MenuAudio : MonoBehaviour
     private readonly HashSet<GiantKing> activeBosses = new HashSet<GiantKing>();
     private AudioClip[] clickClips;
     private int lastClick = -1;
-    private bool inMenu, inArena;
+    private bool inMenu, inArena, runDefeated;
+
+    internal static void SetRunDefeated(bool defeated)
+    {
+        if (instance != null) instance.runDefeated = defeated;
+    }
 
     internal static float MasterVolume
     {
@@ -68,6 +73,7 @@ public sealed class MenuAudio : MonoBehaviour
 
     private void BindScene(Scene scene, LoadSceneMode mode)
     {
+        if (mode == LoadSceneMode.Single) runDefeated = false;
         foreach (var root in scene.GetRootGameObjects())
             foreach (var button in root.GetComponentsInChildren<Button>(true))
                 BindClick(button);
@@ -147,8 +153,8 @@ public sealed class MenuAudio : MonoBehaviour
     {
         FadeLoop(music, inMenu ? MusicVolume : 0f, 0.17f);
         bool fighting = inArena && activeBosses.Count > 0;
-        FadeLoop(bossMusic, fighting ? BossMusicVolume : 0f, 0.50f);
-        FadeLoop(ambience, inArena ? (fighting ? 0.06f : AmbienceVolume) : 0f, 0.16f);
+        FadeLoop(bossMusic, fighting && !runDefeated ? BossMusicVolume : 0f, 0.50f);
+        FadeLoop(ambience, inArena && !runDefeated ? (fighting ? 0.06f : AmbienceVolume) : 0f, 0.35f);
     }
 
     private static void FadeLoop(AudioSource source, float target, float speed)

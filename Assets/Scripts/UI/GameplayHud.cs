@@ -33,11 +33,14 @@ public sealed class GameplayHud : MonoBehaviour
     private Camera gameplayCamera;
     private Transform cameraTransform;
     private Vector3 cameraOffset;
+    private PlayerRunPresentation runPresentation;
     private float bossShakeStarted = float.NegativeInfinity;
     private float bossShakeStrength;
 
     internal int Health => health;
     internal int MaxHealth => maxHealth;
+    internal int CurrentWave => wave;
+    internal int TotalWaves => totalWaves;
 
     internal void ShakeBossImpact(float strength)
     {
@@ -115,15 +118,17 @@ public sealed class GameplayHud : MonoBehaviour
     {
         int fullHealth = Mathf.Max(1, maxHealth);
         int newHealth = Mathf.Clamp(value, 0, fullHealth);
-        if (newHealth < health)
+        int previous = health;
+        if (newHealth < previous && newHealth > 0)
         {
             damageTime = Time.unscaledTime;
-            if (newHealth == 0) CombatAudio.PlayerDefeat();
-            else CombatAudio.PlayerHurt();
+            CombatAudio.PlayerHurt();
         }
+        if (newHealth == 0) damageTime = dodgeTime = float.NegativeInfinity;
         health = newHealth;
         healthFill.anchorMax = new Vector2((float)health / fullHealth, 1f);
         healthLabel.text = $"{health} / {fullHealth}";
+        runPresentation?.OnHealthChanged(previous, health);
     }
 
     private void Start()
@@ -133,6 +138,9 @@ public sealed class GameplayHud : MonoBehaviour
             cameraTransform = gameplayCamera.transform;
         CreateDamageVignette();
         CreateDodgeLabel();
+        runPresentation = new PlayerRunPresentation(this, FindAnyObjectByType<WasdBlockMovement>(),
+            FindAnyObjectByType<CoopSession>(), gameplayCamera);
+        if (health == 0) runPresentation.OnHealthChanged(1, health);
         SetHealth(health);
         SetWave(wave, totalWaves);
         startTime = Time.timeAsDouble;
@@ -160,6 +168,7 @@ public sealed class GameplayHud : MonoBehaviour
         UpdateDodgeLabel(dodgeAge);
 
         ResetCameraOffset();
+        runPresentation?.Tick(health);
         if (cameraTransform == null || !CameraShakeEnabled)
             return;
 
@@ -272,6 +281,7 @@ public sealed class GameplayHud : MonoBehaviour
 
     private void OnDestroy()
     {
+        runPresentation?.Dispose();
         if (damageVignette != null)
             Destroy(damageVignette.gameObject);
         if (dodgeLabel != null)

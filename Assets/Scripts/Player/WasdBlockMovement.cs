@@ -48,6 +48,29 @@ public sealed class WasdBlockMovement : MonoBehaviour
     internal Collider[] WalkableGround => walkableGround;
     internal BoxCollider MovementBoundary => movementBoundary;
     internal byte MeleeFlashSequence { get; private set; }
+    internal bool ControlsLocked => transitioning || defeated;
+    private bool transitioning, defeated;
+
+    internal void SetTransitioning(bool value)
+    {
+        if (transitioning == value) return;
+        transitioning = value;
+        if (value) ResetActions();
+    }
+
+    internal void SetDefeated(bool value)
+    {
+        if (defeated == value) return;
+        defeated = value;
+        if (value) ResetActions();
+    }
+
+    private void ResetActions()
+    {
+        WarpTo(transform.position);
+        ClearAttackSlow();
+        GetComponent<PlayerMeleeCombo>()?.CancelCombat();
+    }
     internal float BaseDashReach=>dashSpeed*dashDuration;
     internal float BaseDashDuration=>dashDuration;
     internal float DashReach => dashSpeed * dashDuration * RunUpgradeController.DashDistanceMultiplier(RunUpgradeController.LocalState);
@@ -82,6 +105,7 @@ public sealed class WasdBlockMovement : MonoBehaviour
 
     internal void ApplySprintKnockback(Vector3 direction)
     {
+        if (ControlsLocked) return;
         direction.y = 0f;
         knockbackDirection = direction.normalized;
         knockbackTimeLeft = KnockbackDuration;
@@ -146,7 +170,7 @@ public sealed class WasdBlockMovement : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (characterVisual == null)
+        if (characterVisual == null || ControlsLocked)
             return;
 
         bool rolling = characterAnimator != null && characterAnimator.GetCurrentAnimatorStateInfo(0).fullPathHash == RollState;
@@ -186,6 +210,7 @@ public sealed class WasdBlockMovement : MonoBehaviour
     private void Update()
     {
         dashedThisFrame = false;
+        if (ControlsLocked) return;
         var state=RunUpgradeController.LocalState;
         if(state!=null && state.Runtime.ResetDash){state.Runtime.ResetDash=false;ResetDashCooldown();}
         if(RunUpgradeController.Stunned)return;

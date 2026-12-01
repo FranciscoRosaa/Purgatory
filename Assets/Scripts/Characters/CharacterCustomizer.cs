@@ -6,10 +6,12 @@ using UnityEngine.UI;
 internal readonly struct CharacterProfile
 {
     internal readonly string Name;
-    internal readonly int Pants, Shoes, Nose, Eyes, Hair;
-    internal byte Appearance => (byte)((1 - Pants) | Shoes << 1 | Nose << 2 | Eyes << 3 | Hair << 4);
+    internal readonly int Pants, Shoes, Nose, Eyes, Hair, Shirt, Mouth;
+    internal byte Appearance => (byte)((1 - Pants) | Shoes << 1 | Nose << 2 | Eyes << 3 | Hair << 4 |
+        (1 - Shirt) << 5 | (1 - Mouth) << 6);
 
-    internal CharacterProfile(string name, int pants = 1, int shoes = 1, int nose = 1, int eyes = 1, int hair = 1)
+    internal CharacterProfile(string name, int pants = 1, int shoes = 1, int nose = 1, int eyes = 1, int hair = 1,
+        int shirt = 1, int mouth = 1)
     {
         Name = name;
         Pants = Mathf.Clamp(pants, 0, 1);
@@ -17,19 +19,22 @@ internal readonly struct CharacterProfile
         Nose = Mathf.Clamp(nose, 0, 1);
         Eyes = Mathf.Clamp(eyes, 0, 1);
         Hair = Mathf.Clamp(hair, 0, 1);
+        Shirt = Mathf.Clamp(shirt, 0, 1);
+        Mouth = Mathf.Clamp(mouth, 0, 1);
     }
 
     internal static CharacterProfile FromAppearance(string name, byte appearance)
     {
         if (appearance >= CharacterProfiles.AppearanceCount) throw new ArgumentOutOfRangeException(nameof(appearance));
         return new CharacterProfile(name, 1 - (appearance & 1), (appearance >> 1) & 1,
-            (appearance >> 2) & 1, (appearance >> 3) & 1, (appearance >> 4) & 1);
+            (appearance >> 2) & 1, (appearance >> 3) & 1, (appearance >> 4) & 1,
+            1 - ((appearance >> 5) & 1), 1 - ((appearance >> 6) & 1));
     }
 }
 
 internal static class CharacterProfiles
 {
-    internal const int SlotCount = 3, AppearanceCount = 32;
+    internal const int SlotCount = 3, AppearanceCount = 128;
     private const string Prefix = "Purgatory.Character.";
     internal static int ActiveSlot => PlayerPrefs.GetInt(Prefix + "Active", -1);
     internal static CharacterProfile Active => Load(ActiveSlot);
@@ -38,12 +43,12 @@ internal static class CharacterProfiles
 
     internal static CharacterProfile Load(int slot)
     {
-        if (!HasSlot(slot)) return new CharacterProfile("Character");
+        if (slot < 0 || slot >= SlotCount) return new CharacterProfile("Character");
         string key = SlotKey(slot);
-        return new CharacterProfile(PlayerPrefs.GetString(key + "Name"),
+        return new CharacterProfile(PlayerPrefs.GetString(key + "Name", "Character"),
             PlayerPrefs.GetInt(key + "Pants", 1), PlayerPrefs.GetInt(key + "Shoes", 1),
             PlayerPrefs.GetInt(key + "Nose", 1), PlayerPrefs.GetInt(key + "Eyes", 1),
-            PlayerPrefs.GetInt(key + "Hair", 1));
+            PlayerPrefs.GetInt(key + "Hair", 1), PlayerPrefs.GetInt(key + "Shirt", 1), PlayerPrefs.GetInt(key + "Mouth", 1));
     }
 
     internal static void Save(int slot, CharacterProfile profile, bool activate)
@@ -56,17 +61,28 @@ internal static class CharacterProfiles
         PlayerPrefs.SetInt(key + "Nose", profile.Nose);
         PlayerPrefs.SetInt(key + "Eyes", profile.Eyes);
         PlayerPrefs.SetInt(key + "Hair", profile.Hair);
+        PlayerPrefs.SetInt(key + "Shirt", profile.Shirt);
+        PlayerPrefs.SetInt(key + "Mouth", profile.Mouth);
         if (activate) PlayerPrefs.SetInt(Prefix + "Active", slot);
         PlayerPrefs.Save();
     }
 
     private static string SlotKey(int slot) => Prefix + slot + ".";
 
+    internal static void SaveShirt(int slot, int value) => SaveFeature(slot, "Shirt", value);
+    internal static void SaveMouth(int slot, int value) => SaveFeature(slot, "Mouth", value);
+
+    private static void SaveFeature(int slot, string feature, int value)
+    {
+        PlayerPrefs.SetInt(SlotKey(slot) + feature, value);
+        PlayerPrefs.Save();
+    }
+
     internal static void ApplyAppearance(GameObject character, CharacterProfile profile)
     {
         if (character == null) return;
         foreach (var appearance in character.GetComponentsInChildren<CharacterAppearance>(true))
-            appearance.Apply(profile.Pants, profile.Shoes, profile.Nose, profile.Eyes, profile.Hair);
+            appearance.Apply(profile.Pants, profile.Shoes, profile.Nose, profile.Eyes, profile.Hair, profile.Shirt, profile.Mouth);
     }
 }
 
@@ -74,9 +90,9 @@ internal sealed class CharacterCustomizer : MonoBehaviour
 {
     private readonly Button[] slots = new Button[CharacterProfiles.SlotCount];
     private readonly int[] choices = new int[7];
-    private static readonly int[] Categories = { 0, 1, 4, 5, 6 };
-    private static readonly string[] Equipped = { "Leather shoes", "Medieval pants", "", "", "Classic nose", "Brown eyes & brows", "Short brown hair" };
-    private static readonly string[] Unequipped = { "Barefoot", "No pants", "", "", "Base face", "Base face", "Bald" };
+    private const int ShirtCategory = 2, MouthCategory = 3;
+    private static readonly string[] Equipped = { "Leather shoes", "Medieval pants", "Linen tunic", "Neutral lips", "Classic nose", "Brown eyes & brows", "Short brown hair" };
+    private static readonly string[] Unequipped = { "Barefoot", "No pants", "No shirt", "Base face", "Base face", "Base face", "Bald" };
     private InputField nameField;
     private Text status;
     private int slot;
@@ -100,14 +116,14 @@ internal sealed class CharacterCustomizer : MonoBehaviour
             slots[i] = transform.Find("Slot " + (i + 1)).GetComponent<Button>();
             slots[i].onClick.AddListener(() => SelectSlot(index));
         }
-        foreach (int category in Categories)
+        for (int category = 0; category < choices.Length; category++)
         {
             int index = category;
             foreach (var name in new[] { "Previous", "Next" })
             {
                 var button = transform.Find("Category " + index + "/" + name).GetComponent<Button>();
                 button.interactable = true;
-                button.onClick.AddListener(() => { choices[index] = 1 - choices[index]; UpdatePreview(); });
+                button.onClick.AddListener(() => ChangeFeature(index));
             }
         }
         var presentation = FindAnyObjectByType<WorldMenuPresentation>();
@@ -132,7 +148,15 @@ internal sealed class CharacterCustomizer : MonoBehaviour
     {
         string name = nameField.text.Trim();
         return new CharacterProfile(string.IsNullOrEmpty(name) ? "Character" : name,
-            choices[1], choices[0], choices[4], choices[5], choices[6]);
+            choices[1], choices[0], choices[4], choices[5], choices[6], choices[ShirtCategory], choices[MouthCategory]);
+    }
+
+    private void ChangeFeature(int category)
+    {
+        choices[category] = 1 - choices[category];
+        if (category == ShirtCategory) CharacterProfiles.SaveShirt(slot, choices[category]);
+        if (category == MouthCategory) CharacterProfiles.SaveMouth(slot, choices[category]);
+        UpdatePreview();
     }
 
     private void SelectSlot(int index)
@@ -141,6 +165,8 @@ internal sealed class CharacterCustomizer : MonoBehaviour
         var profile = CharacterProfiles.Load(slot);
         choices[0] = profile.Shoes;
         choices[1] = profile.Pants;
+        choices[ShirtCategory] = profile.Shirt;
+        choices[MouthCategory] = profile.Mouth;
         choices[4] = profile.Nose;
         choices[5] = profile.Eyes;
         choices[6] = profile.Hair;
@@ -174,7 +200,7 @@ internal sealed class CharacterCustomizer : MonoBehaviour
 
     private void UpdatePreview()
     {
-        foreach (int category in Categories)
+        for (int category = 0; category < choices.Length; category++)
             transform.Find("Category " + category + "/Value").GetComponent<Text>().text =
                 choices[category] != 0 ? Equipped[category] : Unequipped[category];
         preview(Current());

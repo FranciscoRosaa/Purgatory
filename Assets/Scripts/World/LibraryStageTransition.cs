@@ -15,13 +15,11 @@ public sealed class LibraryStageTransition : MonoBehaviour
     internal bool IsTransitioning=>requested && !finished;
     private Image overlay;
     private WasdBlockMovement player;
-    private PlayerMeleeCombo combat;
     public bool EnteredLibrary=>entered;
 
     private void Start()
     {
         player=FindAnyObjectByType<WasdBlockMovement>();
-        combat=player!=null?player.GetComponent<PlayerMeleeCombo>():null;
         if(GameCheats.StartInSecondMap && waves!=null && library!=null && !waves.IsReplica)
         {
             waves.StartAtWaveForTesting(afterWave+1,fadeDuration*2f+.5f);
@@ -42,10 +40,7 @@ public sealed class LibraryStageTransition : MonoBehaviour
     }
     private IEnumerator Transition()
     {
-        bool moveEnabled=player!=null && player.enabled;
-        bool combatEnabled=combat!=null && combat.enabled;
-        if(player!=null)player.enabled=false;
-        if(combat!=null)combat.enabled=false;
+        player?.SetTransitioning(true);
         var hud=FindAnyObjectByType<GameplayHud>();
         if(hud!=null)
         {
@@ -58,6 +53,7 @@ public sealed class LibraryStageTransition : MonoBehaviour
         yield return Fade(0f,1f);
         foreach(var root in firstMap)if(root!=null)root.SetActive(false);
         library.gameObject.SetActive(true);
+        CombatAudio.LibraryTeleport();
         if(player!=null)
         {
             player.SetEnvironment(new[]{library.WalkableFloor},library.WoodBoundary);
@@ -68,8 +64,7 @@ public sealed class LibraryStageTransition : MonoBehaviour
         library.RefreshRooms();entered=true;
         yield return Fade(1f,0f);
         if(overlay!=null)Destroy(overlay.gameObject);
-        if(player!=null)player.enabled=moveEnabled;
-        if(combat!=null)combat.enabled=combatEnabled;
+        player?.SetTransitioning(false);
         finished=true;
     }
     private IEnumerator Fade(float from,float to)
@@ -83,5 +78,9 @@ public sealed class LibraryStageTransition : MonoBehaviour
         }
         if(overlay!=null)overlay.color=new Color(.025f,.018f,.015f,to);
     }
-    private void OnDestroy(){if(overlay!=null)Destroy(overlay.gameObject);}
+    private void OnDestroy()
+    {
+        if (player != null) player.SetTransitioning(false);
+        if (overlay != null) Destroy(overlay.gameObject);
+    }
 }

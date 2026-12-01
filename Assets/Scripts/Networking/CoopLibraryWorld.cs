@@ -26,7 +26,7 @@ internal sealed partial class CoopSession
         foreach (var peer in peers.Values)
         {
             if (peer.LibraryHazardSequence == 0 || peer.LibraryHazardApplied ||
-                now - peer.LibraryHazardStarted < LibraryHazard.FlashLead) continue;
+                peer.Health <= 0 || now - peer.LibraryHazardStarted < LibraryHazard.FlashLead) continue;
             peer.LibraryHazardApplied = true;
             peer.Position = new Vector2(peer.LibraryHazardDestination.x, peer.LibraryHazardDestination.z);
             peer.DashStartedAt = float.NegativeInfinity;
@@ -51,6 +51,11 @@ internal sealed partial class CoopSession
         float elapsed = reader.ReadFloat();
         if (!ValidEnemyPosition(point) || !float.IsFinite(elapsed) || elapsed < 0f) return false;
         if (sequence == 0 || sequence == lastLibraryHazard) return true;
+        if (gameplayHud != null && gameplayHud.Health <= 0)
+        {
+            lastLibraryHazard = libraryHazardAcknowledgement = sequence;
+            return true;
+        }
         var hazard = LibraryWorld.Active != null ? LibraryWorld.Active.GetComponent<LibraryHazard>() : null;
         if (hazard == null) return true;
         lastLibraryHazard = sequence;
@@ -66,7 +71,8 @@ internal sealed partial class CoopSession
     internal void AddLibraryFocuses(List<Vector3> points)
     {
         if(!InMatch)return;
-        foreach(var avatar in avatars.Values)if(avatar.Object!=null)points.Add(avatar.Object.transform.position);
+        foreach (var avatar in avatars.Values)
+            if (CanSpectate(avatar)) points.Add(avatar.Object.transform.position);
     }
     internal void EnterLibrary(Vector3 center)
     {
@@ -77,7 +83,13 @@ internal sealed partial class CoopSession
             {
                 var p=Position(peer.Id);peer.Position=new Vector2(p.x,p.z);
                 peer.DashStartedAt=float.NegativeInfinity;peer.PendingLunges.Clear();
-                if(avatars.TryGetValue(peer.Id,out var avatar) && avatar.Object!=null)avatar.Object.transform.position=p;
+                peer.MeleeArmed = false;
+                peer.LungeStartedAt = peer.AreaStartedAt = float.NegativeInfinity;
+                if(avatars.TryGetValue(peer.Id,out var avatar) && avatar.Object!=null)
+                {
+                    avatar.Object.transform.position=p;
+                    PlayerMeleeCombo.ResetPose(avatar.Animator);
+                }
             }
     }
 }

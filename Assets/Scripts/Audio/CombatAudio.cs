@@ -50,6 +50,10 @@ internal static class CombatAudio
     internal static void PlayerLunge(Vector3 position) =>
         Play(Load("PlayerLunge"), position, 0.48f, AttackPriority, VaryPitch(1f));
 
+    internal static void SwordDash(Vector3 position) =>
+        Play(Load("PlayerSwordDash"), position, 0.62f, TelegraphPriority, VaryPitch(1f, 0.035f),
+            spatialBlend: 0.72f, range: 37f);
+
     internal static void LungeHit(Vector3 position) =>
         Play(Load("PlayerLungeHit"), position, 0.54f, AttackPriority, VaryPitch(1f));
 
@@ -95,6 +99,12 @@ internal static class CombatAudio
     }
 
     internal static void PlayerDefeat() => PlayLocal("PlayerDefeat", 0.55f);
+    internal static void PlayerShatter(Vector3 position) =>
+        Play(Load("PlayerShatter"), position, 0.63f, 27, range: 40f);
+    internal static void PlayerReform(Vector3 position) =>
+        Play(Load("PlayerReform"), position, 0.49f, 38, range: 38f);
+    internal static void PlayerRevive(Vector3 position) =>
+        Play(Load("PlayerRevive"), position, 0.60f, 26, range: 42f);
 
     internal static void NinjaCharge(Vector3 position) =>
         Play(Load("NinjaCharge"), position, 0.42f, TelegraphPriority, range: 38f);

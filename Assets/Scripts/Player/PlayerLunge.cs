@@ -3,6 +3,7 @@ using UnityEngine;
 public sealed partial class PlayerMeleeCombo
 {
     private static readonly int LungeState = Animator.StringToHash("Base Layer.Player_Lunge");
+    private static readonly int LungeAnimationSpeed = Animator.StringToHash("LungeAnimationSpeed");
     [Header("Lunge - middle mouse")]
     [SerializeField, Min(.1f)] private float lungeDistance = 6f;
     [SerializeField, Min(.1f)] private float lungeDuration = .45f;
@@ -20,7 +21,7 @@ public sealed partial class PlayerMeleeCombo
     internal Vector3 LungeOrigin {get;private set;}
     internal float LungeAge=>Time.time-lungeStartedAt;
     internal float LungeCooldown => Mathf.Max(LungeDuration, lungeCooldown*RunUpgradeController.LungeCooldownMultiplier(RunUpgradeController.LocalState));
-    internal float LungeProgress => LungeSequence == 0 ? 1f : Mathf.Clamp01((Time.time-lungeStartedAt)/LungeDuration);
+    internal float LungeProgress => !lunging ? 1f : Mathf.Clamp01((Time.time-lungeStartedAt)/LungeDuration);
 
     private bool TryBeginLunge(float now)
     {
@@ -38,9 +39,7 @@ public sealed partial class PlayerMeleeCombo
         nextAllowedAttack = Mathf.Max(nextAllowedAttack,now+LungeDuration);
         LungeSequence++;
         movement.SlowForAttack(0f,LungeDuration);
-        movement.FlashAreaAttack();
-        PlayLungeAnimation(animator);
-        CombatAudio.PlayerLunge(transform.position);
+        PresentLunge(animator, transform, LungeDirection, 0f, LungeDuration);
         return true;
     }
 
@@ -83,20 +82,26 @@ public sealed partial class PlayerMeleeCombo
         return true;
     }
 
-    internal void PlayLungeAnimation(Animator target,float progress=0f)
+    internal void PresentLunge(Animator target, Transform runner, Vector3 direction, float progress, float duration = 0f)
     {
-        if(target==null || !target.HasState(0,LungeState))return;
-        float length=LungeDuration;
-        foreach(var clip in target.runtimeAnimatorController.animationClips)
-            if(clip.name=="Player_Lunge"){length=clip.length;break;}
-        target.SetFloat("LungeAnimationSpeed",length/LungeDuration);
-        target.CrossFadeInFixedTime(LungeState,.035f,0,Mathf.Clamp01(progress)*length);
+        if (target == null || !target.HasState(0, LungeState) || progress >= 1f) return;
+        if (duration <= 0f) duration = lungeDuration;
+        float length = duration;
+        foreach (var clip in target.runtimeAnimatorController.animationClips)
+            if (clip.name == "Sword_Dash_RM") { length = clip.length; break; }
+
+        target.SetFloat(LungeAnimationSpeed, length / duration);
+        target.CrossFadeInFixedTime(LungeState, 0.035f, 0, progress * length);
+        if (progress < 0.5f) CombatAudio.SwordDash(runner.position);
+        if (movement.WindMaterial != null)
+            SwordDashVfx.Play(runner, target.transform, movement.WindMaterial, direction, duration * (1f - progress));
     }
 
     private void EndLunge()
     {
         if(!lunging)return;
         lunging=false;
+        GetComponent<SwordDashVfx>()?.End();
         movement?.ClearAttackSlow();
         if(animator!=null && animator.isActiveAndEnabled)
             animator.CrossFadeInFixedTime(animator.GetBool("IsMoving")?"Base Layer.Sprint":"Base Layer.Idle",.08f,0,0f);

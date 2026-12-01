@@ -5,6 +5,10 @@ using UnityEngine;
 internal sealed partial class CoopSession
 {
     private const byte UpgradeMessage = 4;
+    private const int UpgradeRequestBytes = 11;
+    private const int UpgradeStateBytes = 35;
+    private const int SpecialRequestBytes = 10;
+    private const int UpgradeRuntimeBytes = 51;
     private const byte NoUpgrade = byte.MaxValue;
     private float nextUpgradeBroadcast;
 
@@ -33,7 +37,7 @@ internal sealed partial class CoopSession
 
     internal bool TryAdvanceAfterUpgradeChoices()
     {
-        if(!InMatch || !IsHost || waveDirector==null || waveDirector.UpgradeRemaining<=0f || RunUpgradeController.Local==null)return false;
+        if(!InMatch || !IsHost || RevivalPending || waveDirector==null || waveDirector.UpgradeRemaining<=0f || RunUpgradeController.Local==null)return false;
         int round=waveDirector.UpgradeRound;
         if(!RunUpgradeController.ReadyForNextWave(RunUpgradeController.Local.State,round))return false;
         foreach(var peer in peers.Values)
@@ -48,23 +52,28 @@ internal sealed partial class CoopSession
     {
         if (!InMatch || IsHost) return;
         int index = PerkCatalog.Current.IndexOf(id);
-        if (index < 0 || driver.BeginSend(server, out var writer, 7) != 0) return;
-        writer.WriteByte(UpgradeMessage);
-        writer.WriteByte(block ? (byte)2 : (byte)0);
+        if (index < 0 || driver.BeginSend(server, out var writer, UpgradeRequestBytes) != 0) return;
+        WriteUpgradeHeader(ref writer, block ? (byte)2 : (byte)0);
         writer.WriteInt(round);
         writer.WriteByte((byte)index);
         driver.EndSend(writer);
     }
     private void SendUpgradeState(NetworkConnection connection, RunPerkState state)
     {
-        if (driver.BeginSend(connection,out var writer,31 + state.Choices.Length) != 0) return;
+        if (driver.BeginSend(connection,out var writer,UpgradeStateBytes + state.Choices.Length) != 0) return;
         WriteUpgradeState(ref writer,state);
         driver.EndSend(writer);
     }
-    private static void WriteUpgradeState(ref DataStreamWriter writer, RunPerkState state)
+    private void WriteUpgradeHeader(ref DataStreamWriter writer, byte kind)
     {
         writer.WriteByte(UpgradeMessage);
-        writer.WriteByte(1);
+        writer.WriteByte(kind);
+        writer.WriteUInt(runNumber);
+    }
+
+    private void WriteUpgradeState(ref DataStreamWriter writer, RunPerkState state)
+    {
+        WriteUpgradeHeader(ref writer, 1);
         writer.WriteUInt(state.Revision);
         writer.WriteULong(state.OwnedMask);
         writer.WriteULong(state.BlockedMask);
@@ -78,13 +87,14 @@ internal sealed partial class CoopSession
     }
     private void ReceiveUpgrade(NetworkConnection connection, DataStreamReader reader)
     {
-        if(reader.Length < 2 || reader.ReadByte() != UpgradeMessage) return;
+        if(reader.Length < 6 || reader.ReadByte() != UpgradeMessage) return;
         byte kind = reader.ReadByte();
-        if(kind==3){if(IsHost && started && reader.Length==6 && peers.TryGetValue(connection,out var caster)){float aim=reader.ReadFloat();if(!float.IsFinite(aim) || Mathf.Abs(aim)>360f)return;RefreshPeerBuffs(caster,0,0f);caster.Perks.Runtime.Forward=Quaternion.Euler(0f,aim,0f)*Vector3.forward;RunUpgradeController.ActivateSpecial(caster.Perks);}return;}
+        if (reader.ReadUInt() != runNumber || (started && localBlock == null)) return;
+        if(kind==3){if(IsHost && started && reader.Length==SpecialRequestBytes && peers.TryGetValue(connection,out var caster) && caster.Health>0 && (libraryTransition==null || !libraryTransition.IsTransitioning)){float aim=reader.ReadFloat();if(!float.IsFinite(aim) || Mathf.Abs(aim)>360f)return;RefreshPeerBuffs(caster,0,0f);caster.Perks.Runtime.Forward=Quaternion.Euler(0f,aim,0f)*Vector3.forward;RunUpgradeController.ActivateSpecial(caster.Perks);}return;}
         if(kind==4){ReceiveUpgradeRuntime(connection,reader);return;}
         if(IsHost)
         {
-            if((kind != 0 && kind != 2) || reader.Length != 7 || !started || !peers.TryGetValue(connection,out var peer)) return;
+            if((kind != 0 && kind != 2) || reader.Length != UpgradeRequestBytes || !started || !peers.TryGetValue(connection,out var peer) || peer.Health<=0) return;
             int round = reader.ReadInt();
             string id = UpgradeId(reader.ReadByte());
             if(waveDirector == null || waveDirector.UpgradeRemaining <= 0f || round != peer.Perks.OfferRound || id.Length == 0) return;
@@ -95,7 +105,7 @@ internal sealed partial class CoopSession
             }
             return;
         }
-        if(connection != server || kind != 1 || reader.Length < 31 || RunUpgradeController.Local == null) return;
+        if(connection != server || kind != 1 || reader.Length < UpgradeStateBytes || RunUpgradeController.Local == null) return;
         uint revision = reader.ReadUInt();
         ulong mask = reader.ReadULong();
         ulong blockedMask = reader.ReadULong();
@@ -103,7 +113,7 @@ internal sealed partial class CoopSession
         int offerRound = reader.ReadInt();
         byte selectedIndex = reader.ReadByte(), open = reader.ReadByte(), blockUsed = reader.ReadByte(), count = reader.ReadByte();
         var catalog = PerkCatalog.Current.perks;
-        if(count > 6 || reader.Length != 31 + count || open > 1 || blockUsed > 1 || offerRound < 0 ||
+        if(count > 6 || reader.Length != UpgradeStateBytes + count || open > 1 || blockUsed > 1 || offerRound < 0 ||
             (mask >> catalog.Length) != 0 || (blockedMask >> catalog.Length)!=0 || (mask & blockedMask)!=0 || !ValidUpgradeIndex(specialIndex) || !ValidUpgradeIndex(selectedIndex)) return;
         var choices = new string[count];
         for(int i=0;i<count;i++)

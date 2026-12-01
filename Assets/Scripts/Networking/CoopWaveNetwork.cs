@@ -6,6 +6,7 @@ using UnityEngine;
 internal sealed partial class CoopSession
 {
     private const byte WaveEnemyMessage = 3;
+    private const int EnemyHeaderBytes = 12;
     private const int WaveHeaderBytes = 29;
     private WaveDirector waveDirector;
     private readonly Dictionary<ushort, uint> lastEnemySnapshots = new Dictionary<ushort, uint>();
@@ -84,9 +85,10 @@ internal sealed partial class CoopSession
             if (bytes < 0) continue;
             foreach (var peer in peers)
             {
-                if (driver.BeginSend(peer.Key, out var writer, 8 + bytes) != 0) continue;
+                if (driver.BeginSend(peer.Key, out var writer, EnemyHeaderBytes + bytes) != 0) continue;
                 writer.WriteByte(WaveEnemyMessage);
                 writer.WriteUInt(snapshotSequence);
+                writer.WriteUInt(runNumber);
                 writer.WriteUShort(entry.Id);
                 writer.WriteByte((byte)entry.Kind);
                 switch (entry.Enemy)
@@ -108,11 +110,12 @@ internal sealed partial class CoopSession
 
     private void ReceiveWaveEnemy(DataStreamReader reader)
     {
-        if (waveDirector == null || reader.Length < 8 || reader.ReadByte() != WaveEnemyMessage) return;
+        if (waveDirector == null || reader.Length < EnemyHeaderBytes || reader.ReadByte() != WaveEnemyMessage) return;
         uint sequence = reader.ReadUInt();
+        if (reader.ReadUInt() != runNumber) return;
         ushort id = reader.ReadUShort();
         var kind = (WaveEnemyKind)reader.ReadByte();
-        if (id == 0 || EnemyStateBytes(kind) < 0 || reader.Length != 8 + EnemyStateBytes(kind) ||
+        if (id == 0 || EnemyStateBytes(kind) < 0 || reader.Length != EnemyHeaderBytes + EnemyStateBytes(kind) ||
             !waveDirector.AcceptsReplica(id) ||
             (lastEnemySnapshots.TryGetValue(id, out uint previous) && sequence <= previous)) return;
         // Each actor has its own sequence and identity: several enemies of the same type are supported.

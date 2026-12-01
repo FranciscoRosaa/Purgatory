@@ -112,6 +112,7 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
 
     private void Update()
     {
+        if (movement.ControlsLocked) return;
         var perks=RunUpgradeController.LocalState;
         if(perks!=null && perks.Runtime.ResetLunge){perks.Runtime.ResetLunge=false;nextLungeAt=Time.time;}
         animator.speed=movement.IsDashActive?1f/RunUpgradeController.DashTimeMultiplier(perks):strike>=0?RunUpgradeController.AttackSpeed(perks):1f;
@@ -137,7 +138,7 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (strike < 0 || recovering || movement.IsDodging)
+        if (movement.ControlsLocked || strike < 0 || recovering || movement.IsDodging)
         {
             presentation?.Update(false, false);
             return;
@@ -169,12 +170,27 @@ public sealed partial class PlayerMeleeCombo : MonoBehaviour
         presentation?.Update(isSwinging && time >= timing.Start && time <= timing.End, impact);
     }
 
-    private void OnDisable()
+    private void OnDisable() => CancelCombat();
+
+    internal void CancelCombat()
     {
         EndLunge();
         presentation?.Clear();
         EndStrike();
         EndAreaAttack();
+        nextStrike = 0;
+        damageApplied = swingSoundPlayed = false;
+        ResetPose(animator);
+    }
+
+    internal static void ResetPose(Animator target)
+    {
+        if (target == null || !target.isActiveAndEnabled) return;
+        target.GetComponentInParent<SwordDashVfx>()?.Clear();
+        target.speed = 1f;
+        target.SetBool("IsMoving", false);
+        target.Play("Base Layer.Idle", 0, 0f);
+        target.Update(0f);
     }
 
     private void OnDestroy() => presentation?.Dispose();

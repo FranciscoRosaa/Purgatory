@@ -244,6 +244,8 @@ public sealed class WaveDirector : MonoBehaviour
     internal void Tick(float now)
     {
         CleanupDefeated(now);
+        bool online = session != null && session.InMatch;
+        if (online ? !session.HasLivingTeam : hud != null && hud.Health <= 0) return;
         if (stage == WaveStage.Countdown && now >= nextWaveAt)
         {
             var transition=FindAnyObjectByType<LibraryStageTransition>();
@@ -323,6 +325,7 @@ public sealed class WaveDirector : MonoBehaviour
 
     private void FinishWave(float now)
     {
+        session?.QueueRoundRevival();
         upgradeEndsAt = now + UpgradeDuration;
         if (waveIndex + 1 >= waves.Length) stage = WaveStage.Complete;
         else
@@ -495,7 +498,7 @@ public sealed class WaveDirector : MonoBehaviour
     {
         var local=RunUpgradeController.Local;
         bool chosen=local!=null && local.State.OfferRound==UpgradeRound && local.State.Selected.Length>0;
-        upgradeBar?.SetRemaining(chosen?0f:UpgradeRemaining, UpgradeDuration);
+        upgradeBar?.SetRemaining(chosen || (hud != null && hud.Health <= 0) ? 0f : UpgradeRemaining, UpgradeDuration);
         hud?.SetWave(CurrentWave, TotalWaves);
         hud?.SetEnemyCount(RemainingEnemiesInCurrentWave, TotalEnemiesInCurrentWave);
         if (statusLabel == null) return;

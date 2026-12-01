@@ -117,6 +117,12 @@ public sealed class UpgradeChoicePanel : MonoBehaviour
         Render();
     }
 
+    internal void HideForDefeat()
+    {
+        windowOpen = false;
+        gameObject.SetActive(false);
+    }
+
     private void CloseOffer(string selected)
     {
         windowOpen=false;

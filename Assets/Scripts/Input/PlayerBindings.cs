@@ -15,6 +15,10 @@ public static class PlayerBindings
     public static readonly string[] Labels={"Move forward","Move backward","Move left","Move right","Dodge / Dash","Primary attack (M1)","Area attack (M2)","Special","Lunge attack"};
     public static bool Blocked=>KeybindSettingsPanel.IsOpen || UpgradeChoicePanel.TestPreviewOpen || Time.frameCount<=blockedUntil;
     private static int blockedUntil=-1;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetInputSuppression() => blockedUntil = -1;
+
     public static void SuppressUntilReleaseFrame()=>blockedUntil=Time.frameCount+2;
     private static string Pref(PlayerAction action,int slot)=>Prefix+action+"."+slot;
     public static string Get(PlayerAction action,int slot)=>PlayerPrefs.GetString(Pref(action,slot),Defaults[(int)action,slot]);

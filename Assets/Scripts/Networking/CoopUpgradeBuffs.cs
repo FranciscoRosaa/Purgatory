@@ -7,15 +7,15 @@ internal sealed partial class CoopSession
 {
     internal void RequestSpecial()
     {
-        if(!InMatch || IsHost || driver.BeginSend(server,out var writer,6)!=0)return;
-        writer.WriteByte(UpgradeMessage);writer.WriteByte(3);
+        if(!InMatch || IsHost || driver.BeginSend(server,out var writer,SpecialRequestBytes)!=0)return;
+        WriteUpgradeHeader(ref writer,3);
         var forward=RunUpgradeController.LocalState.Runtime.Forward;
         writer.WriteFloat(Mathf.Atan2(forward.x,forward.z)*Mathf.Rad2Deg);driver.EndSend(writer);
     }
     private void SendUpgradeRuntime(NetworkConnection connection,RunPerkState s)
     {
-        if(driver.BeginSend(connection,out var w,60)!=0)return;
-        var r=s.Runtime;w.WriteByte(UpgradeMessage);w.WriteByte(4);
+        if(driver.BeginSend(connection,out var w,UpgradeRuntimeBytes)!=0)return;
+        var r=s.Runtime;WriteUpgradeHeader(ref w,4);
         w.WriteInt(r.Hits);w.WriteInt(r.Momentum);w.WriteInt(r.WarCryBonus);
         w.WriteUInt(r.LungeResetVersion);w.WriteUInt(r.DashResetVersion);
         w.WriteFloat(Mathf.Max(0f,r.ShieldUntil-Time.time));w.WriteFloat(Mathf.Max(0f,r.ParryUntil-Time.time));
@@ -25,7 +25,7 @@ internal sealed partial class CoopSession
     }
     private void ReceiveUpgradeRuntime(NetworkConnection connection,DataStreamReader reader)
     {
-        if(IsHost || connection!=server || reader.Length!=47 || RunUpgradeController.LocalState==null)return;
+        if(IsHost || connection!=server || reader.Length!=UpgradeRuntimeBytes || RunUpgradeController.LocalState==null)return;
         var r=RunUpgradeController.LocalState.Runtime;
         r.Hits=reader.ReadInt();r.Momentum=reader.ReadInt();r.WarCryBonus=reader.ReadInt();
         uint lunge=reader.ReadUInt(),dash=reader.ReadUInt();
@@ -73,6 +73,13 @@ internal sealed partial class CoopSession
         if(!shared && RunUpgradeController.TryDefend(state,attacker))return false;
         if(!shared)amount=ShareUpgradeDamage(state,amount);
         int taken=Mathf.Min(peer.Health,amount);peer.Health=Mathf.Max(0,peer.Health-amount);state.Runtime.Health=peer.Health;
+        if (peer.Health == 0)
+        {
+            peer.DashStartedAt = peer.LungeStartedAt = peer.AreaStartedAt = float.NegativeInfinity;
+            peer.PendingLunges.Clear();
+            peer.MeleeArmed = false;
+            peer.LibraryHazardApplied = true;
+        }
         RunUpgradeController.TookDamage(state,taken,attacker);
         return taken > 0;
     }
