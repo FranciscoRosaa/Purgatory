@@ -131,7 +131,11 @@ internal sealed partial class CoopSession
             foreach (var connection in connections)
             {
                 var old = peers[connection];
-                peers[connection] = new Peer { Id = old.Id, Appearance = old.Appearance, Position = Spawn(old.Id) };
+                peers[connection] = new Peer
+                {
+                    Id = old.Id, Appearance = old.Appearance, SupportsWardrobe = old.SupportsWardrobe,
+                    Position = Spawn(old.Id)
+                };
             }
             LoadRetryScene();
         }

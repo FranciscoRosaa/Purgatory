@@ -20,9 +20,12 @@ internal sealed partial class CoopSession : MonoBehaviour
     private const string Protocol = "dtls";
     private const byte PositionMessage = 1;
     private const byte SnapshotMessage = 2;
+    private const byte WardrobePositionMessage = 5;
+    private const byte WardrobeSnapshotMessage = 6;
     private const int SnapshotHeaderBytes = 14;
     private const int PlayerBytes = 37;
     private const int PositionBytes = 64;
+    private const int WardrobeBytes = sizeof(uint) - sizeof(byte);
     private const int CombatSnapshotBytes = 118 + 63 + 42;
     private const float RemoteDodgeGrace = 0.15f;
     private const float MeleePacketSlack = 0.10f;
@@ -38,7 +41,8 @@ internal sealed partial class CoopSession : MonoBehaviour
         public float LibraryHazardStarted;
         public bool LibraryHazardApplied;
         public uint LastSequence;
-        public byte Appearance;
+        public uint Appearance = new CharacterProfile("").Appearance;
+        public bool SupportsWardrobe;
         public byte MeleeFlash;
         public byte MeleeSwingAudio, MeleeHitAudio;
         public int Health = GameplayHud.StartingHealth;
@@ -67,7 +71,7 @@ internal sealed partial class CoopSession : MonoBehaviour
         public Animator Animator;
         public PlayerLifeVfx Life;
         public bool Alive = true;
-        public byte Appearance;
+        public uint Appearance;
         public byte MeleeFlash;
         public CharacterWhiteFlash WhiteFlash;
         public uint AreaSequence;
@@ -95,7 +99,10 @@ internal sealed partial class CoopSession : MonoBehaviour
     private int operation;
     private float nextTick, connectionDeadline;
     private uint sequence, lastSnapshot, lastDodge;
-    private byte localId, localAppearance;
+    private byte localId, legacyLocalAppearance;
+    private uint localAppearance;
+    private bool hostSupportsWardrobe;
+    private float nextWardrobeProbe;
     private uint meleeSequence;
     private float meleeYaw;
     private byte meleeStrike;
@@ -153,7 +160,11 @@ internal sealed partial class CoopSession : MonoBehaviour
     {
         int currentOperation = ++operation;
         busy = true;
-        localAppearance = (byte)CharacterProfiles.Active.Appearance;
+        var profile = CharacterProfiles.Active;
+        localAppearance = profile.Appearance;
+        legacyLocalAppearance = profile.LegacyAppearance;
+        hostSupportsWardrobe = false;
+        nextWardrobeProbe = 0f;
         previousRunInBackground = Application.runInBackground;
         Application.runInBackground = true;
         Status = code == null ? "Creating Relay lobby..." : "Connecting through Relay...";
@@ -350,7 +361,15 @@ internal sealed partial class CoopSession : MonoBehaviour
         if (IsHost)
             Broadcast();
         else if (localId != 0)
-            SendPosition();
+        {
+            SendPosition(hostSupportsWardrobe);
+            // Until the host replies with the new snapshot, keep the old packet for older builds.
+            if (!hostSupportsWardrobe && now >= nextWardrobeProbe)
+            {
+                nextWardrobeProbe = now + 1f;
+                SendPosition(true);
+            }
+        }
     }
 
     private void AcceptPlayers()
@@ -381,16 +400,17 @@ internal sealed partial class CoopSession : MonoBehaviour
         Count = peers.Count + 1;
     }
 
-    private void SendPosition()
+    private void SendPosition(bool wardrobe)
     {
-        if (driver.BeginSend(server, out var writer, PositionBytes) != 0)
+        if (driver.BeginSend(server, out var writer, PositionBytes + (wardrobe ? WardrobeBytes : 0)) != 0)
             return;
-        writer.WriteByte(PositionMessage);
+        writer.WriteByte(wardrobe ? WardrobePositionMessage : PositionMessage);
         writer.WriteUInt(++sequence);
         writer.WriteUInt(runNumber);
         writer.WriteByte(retryVote ? (byte)1 : (byte)0);
         WritePosition(ref writer, LocalPosition);
-        writer.WriteByte(localAppearance);
+        if (wardrobe) writer.WriteUInt(localAppearance);
+        else writer.WriteByte(legacyLocalAppearance);
         writer.WriteUInt(meleeSequence);
         writer.WriteFloat(meleeYaw);
         writer.WriteByte(meleeStrike);
@@ -414,15 +434,20 @@ internal sealed partial class CoopSession : MonoBehaviour
 
     private void ReceivePosition(NetworkConnection connection, DataStreamReader reader)
     {
-        if (reader.Length != PositionBytes || reader.ReadByte() != PositionMessage ||
-            !peers.TryGetValue(connection, out var peer))
+        if (reader.Length < PositionBytes || !peers.TryGetValue(connection, out var peer))
+            return;
+        byte message = reader.ReadByte();
+        bool wardrobe = message == WardrobePositionMessage;
+        if (wardrobe ? reader.Length != PositionBytes + WardrobeBytes :
+            message != PositionMessage || reader.Length != PositionBytes || peer.SupportsWardrobe)
             return;
 
         uint positionSequence = reader.ReadUInt();
         if (reader.ReadUInt() != runNumber) return;
         bool votedToRetry = reader.ReadByte() == 1;
         var position = ReadPosition(ref reader);
-        byte appearance = reader.ReadByte();
+        if (!TryReadAppearance(ref reader, wardrobe, out uint appearance))
+            return;
         uint melee = reader.ReadUInt();
         float yaw = reader.ReadFloat();
         byte strike = reader.ReadByte();
@@ -435,8 +460,9 @@ internal sealed partial class CoopSession : MonoBehaviour
         byte swingAudio = reader.ReadByte();
         uint hazardAcknowledgement = reader.ReadUInt();
         uint lungeRequest=reader.ReadUInt();float lungeYaw=reader.ReadFloat();
-        if (positionSequence <= peer.LastSequence || !Valid(position) || appearance >= CharacterProfiles.AppearanceCount)
+        if (positionSequence <= peer.LastSequence || !Valid(position))
             return;
+        peer.SupportsWardrobe = wardrobe;
         peer.LastSequence = positionSequence;
         peer.Appearance = appearance;
         if (teamDefeated && votedToRetry) peer.RetryVote = true;
@@ -531,9 +557,11 @@ internal sealed partial class CoopSession : MonoBehaviour
         uint snapshotSequence = ++sequence;
         foreach (var recipient in peers)
         {
-            if (driver.BeginSend(recipient.Key, out var writer, SnapshotHeaderBytes + Count * PlayerBytes + CombatBytes) != 0)
+            bool wardrobe = recipient.Value.SupportsWardrobe;
+            int playerBytes = PlayerBytes + (wardrobe ? WardrobeBytes : 0);
+            if (driver.BeginSend(recipient.Key, out var writer, SnapshotHeaderBytes + Count * playerBytes + CombatBytes) != 0)
                 continue;
-            writer.WriteByte(SnapshotMessage);
+            writer.WriteByte(wardrobe ? WardrobeSnapshotMessage : SnapshotMessage);
             writer.WriteUInt(snapshotSequence);
             writer.WriteByte(recipient.Value.Id);
             writer.WriteByte(started ? (byte)1 : (byte)0);
@@ -541,7 +569,7 @@ internal sealed partial class CoopSession : MonoBehaviour
             writer.WriteUInt(runNumber);
             writer.WriteByte((byte)retryVotes);
             writer.WriteByte(teamDefeated ? (byte)1 : (byte)0);
-            WritePlayer(ref writer, 1, LocalPosition, localAppearance,
+            WritePlayer(ref writer, wardrobe, 1, LocalPosition, localAppearance,
                 localMovement != null ? localMovement.MeleeFlashSequence : (byte)0,
                 localMelee != null ? localMelee.AreaAttackSequence : 0u,
                 localMelee != null ? localMelee.AreaAttackOrigin : Vector3.zero,
@@ -549,7 +577,7 @@ internal sealed partial class CoopSession : MonoBehaviour
                 localMeleeSwingAudio, localMeleeHitAudio, localMelee!=null?localMelee.LungeSequence:0u, localMelee!=null?Mathf.Atan2(localMelee.LungeDirection.x,localMelee.LungeDirection.z)*Mathf.Rad2Deg:0f, localMelee!=null?localMelee.LungeProgress:1f,
                 gameplayHud == null || gameplayHud.Health > 0);
             foreach (var peer in peers.Values)
-                WritePlayer(ref writer, peer.Id, peer.Position, peer.Appearance, peer.MeleeFlash,
+                WritePlayer(ref writer, wardrobe, peer.Id, peer.Position, peer.Appearance, peer.MeleeFlash,
                     peer.AreaSequence, peer.AreaOrigin, AreaProgress(peer), peer.SprintHit,
                     peer.MeleeSwingAudio, peer.MeleeHitAudio, peer.LungeSequence, peer.LungeYaw, LungeProgress(peer), peer.Health > 0);
             writer.WriteInt(recipient.Value.Health);
@@ -572,8 +600,13 @@ internal sealed partial class CoopSession : MonoBehaviour
 
     private void ReceiveSnapshot(DataStreamReader reader)
     {
-        if (reader.Length < SnapshotHeaderBytes || reader.ReadByte() != SnapshotMessage)
+        if (reader.Length < SnapshotHeaderBytes)
             return;
+        byte message = reader.ReadByte();
+        bool wardrobe = message == WardrobeSnapshotMessage;
+        if (!wardrobe && (message != SnapshotMessage || hostSupportsWardrobe))
+            return;
+        int playerBytes = PlayerBytes + (wardrobe ? WardrobeBytes : 0);
         uint snapshotSequence = reader.ReadUInt();
         byte assignedId = reader.ReadByte();
         bool start = reader.ReadByte() == 1;
@@ -582,10 +615,11 @@ internal sealed partial class CoopSession : MonoBehaviour
         byte votes = reader.ReadByte();
         byte defeated = reader.ReadByte();
         if (count < 2 || count > MaxPlayers || assignedId < 2 || assignedId > MaxPlayers ||
-            reader.Length < SnapshotHeaderBytes + count * PlayerBytes + 13 + LibraryHazardBytes || snapshotSequence <= lastSnapshot ||
+            reader.Length < SnapshotHeaderBytes + count * playerBytes + 13 + LibraryHazardBytes || snapshotSequence <= lastSnapshot ||
             incomingRun < runNumber || votes > count || defeated > 1)
             return;
 
+        hostSupportsWardrobe = wardrobe;
         lastSnapshot = snapshotSequence;
         localId = assignedId;
         Count = count;
@@ -612,7 +646,7 @@ internal sealed partial class CoopSession : MonoBehaviour
         {
             byte id = reader.ReadByte();
             var position = ReadPosition(ref reader);
-            byte appearance = reader.ReadByte();
+            bool validAppearance = TryReadAppearance(ref reader, wardrobe, out uint appearance);
             byte meleeFlash = reader.ReadByte();
             uint areaSequence = reader.ReadUInt();
             var areaOrigin = ToWorld(ReadPosition(ref reader));
@@ -630,7 +664,7 @@ internal sealed partial class CoopSession : MonoBehaviour
                     PlayHitAudio(hitAudio, PlayerSoundPosition(position), areaOrigin);
                 lastLocalHitAudio = hitAudio;
             }
-            if (id < 1 || id > MaxPlayers || id == localId || !Valid(position) || appearance >= CharacterProfiles.AppearanceCount)
+            if (id < 1 || id > MaxPlayers || id == localId || !Valid(position) || !validAppearance)
                 continue;
             present |= 1 << id;
             SetAvatar(id, position, appearance, meleeFlash, areaSequence, areaOrigin, areaProgress, hit, lungeSequence, lungeYaw, lungeProgress, alive);
@@ -1034,7 +1068,7 @@ internal sealed partial class CoopSession : MonoBehaviour
     private float AreaProgress(Peer peer) => peer.AreaSequence == 0 || localMelee == null ? 1f :
         Mathf.Clamp01((Time.time - peer.AreaStartedAt) / localMelee.AreaDurationFor(peer.Perks));
 
-    private void SetAvatar(byte id, Vector2 position, byte appearance, byte meleeFlash,
+    private void SetAvatar(byte id, Vector2 position, uint appearance, byte meleeFlash,
         uint areaSequence, Vector3 areaOrigin, float areaProgress, byte sprintHit, uint lungeSequence, float lungeYaw, float lungeProgress,
         bool alive, float lungeDuration = 0f)
     {
@@ -1047,7 +1081,7 @@ internal sealed partial class CoopSession : MonoBehaviour
             visual.localRotation = Quaternion.identity;
             avatar = new Avatar
             {
-                Object = character, Appearance = byte.MaxValue, Animator = visual.GetComponent<Animator>(),
+                Object = character, Appearance = uint.MaxValue, Animator = visual.GetComponent<Animator>(),
                 WhiteFlash = new CharacterWhiteFlash(visual),
                 Life = localMovement != null && localMovement.WindMaterial != null
                     ? new PlayerLifeVfx(character.transform, visual, localMovement.WindMaterial) : null
@@ -1119,13 +1153,26 @@ internal sealed partial class CoopSession : MonoBehaviour
         avatars.Remove(id);
     }
 
-    private static void WritePlayer(ref DataStreamWriter writer, byte id, Vector2 position, byte appearance, byte meleeFlash,
+    private static bool TryReadAppearance(ref DataStreamReader reader, bool wardrobe, out uint appearance)
+    {
+        if (wardrobe)
+        {
+            appearance = reader.ReadUInt();
+            return appearance < CharacterProfile.AppearanceCount;
+        }
+        byte legacy = reader.ReadByte();
+        appearance = CharacterProfile.FromLegacyAppearance(legacy).Appearance;
+        return legacy < 128;
+    }
+
+    private static void WritePlayer(ref DataStreamWriter writer, bool wardrobe, byte id, Vector2 position, uint appearance, byte meleeFlash,
         uint areaSequence, Vector3 areaOrigin, float areaProgress, byte sprintHit, byte swingAudio, byte hitAudio, uint lungeSequence, float lungeYaw, float lungeProgress,
         bool alive)
     {
         writer.WriteByte(id);
         WritePosition(ref writer, position);
-        writer.WriteByte(appearance);
+        if (wardrobe) writer.WriteUInt(appearance);
+        else writer.WriteByte(CharacterProfile.FromAppearance("", appearance).LegacyAppearance);
         writer.WriteByte(meleeFlash);
         writer.WriteUInt(areaSequence);
         WritePosition(ref writer, new Vector2(areaOrigin.x, areaOrigin.z));

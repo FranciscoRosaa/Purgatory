@@ -62,7 +62,7 @@ public sealed class KatanaHandGrip : MonoBehaviour
             RotateGripToward(direction.normalized, state == Sprint ? SprintTurnLimit : CarryTurnLimit);
             Vector3 edge = Vector3.ProjectOnPlane(Vector3.down, bladeModel.up);
             float roll = Vector3.SignedAngle(bladeModel.right, edge, bladeModel.up);
-            bladeModel.localRotation = Quaternion.AngleAxis(roll, Vector3.up) * BladeFlip;
+            bladeModel.localRotation = Quaternion.AngleAxis(roll, Vector3.up);
         }
         else
         {
